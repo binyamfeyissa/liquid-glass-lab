@@ -22,8 +22,10 @@ import { TEMPLATES } from "../templates";
  * Backdrop, GlassProvider, Stack/Tabs kept from the template).
  *
  * Back affordance: while inside a template, a small floating pill at the
- * top-left returns to this home list. Templates keep their own design
- * and navigation untouched; the pill is host chrome only.
+ * top-left returns to this home list — and while on a component detail
+ * page, the same pill (labelled "‹ Components") returns to the list.
+ * Templates keep their own design and navigation untouched; the pill is
+ * host chrome only.
  *
  * The pill is an overlay, so every template screen reserves its band in
  * its OWN content padding (Screen/content styles use paddingTop 112:
@@ -39,7 +41,8 @@ function BackToTemplates() {
   const segments = useSegments();
   const insets = useSafeAreaInsets();
   const { isDark } = useBackdropMode();
-  if (segments[0] !== "templates") return null;
+  const inComponents = segments[0] === "components";
+  if (segments[0] !== "templates" && !inComponents) return null;
   return (
     <Pressable
       onPress={() => {
@@ -47,11 +50,13 @@ function BackToTemplates() {
         else router.replace("/");
       }}
       accessibilityRole="button"
-      accessibilityLabel="Back to all templates"
+      accessibilityLabel={
+        inComponents ? "Back to all components" : "Back to all templates"
+      }
       style={[styles.backPill, { top: insets.top + 8 }]}
     >
       <Text isDark={isDark} variant="body" style={styles.backText}>
-        ‹ Templates
+        {inComponents ? "‹ Components" : "‹ Templates"}
       </Text>
     </Pressable>
   );
@@ -93,6 +98,7 @@ function Shell() {
           }}
         >
           <Stack.Screen name="index" />
+          <Stack.Screen name="components/[slug]" />
           {TEMPLATES.filter((t) => t.slug !== "onboarding-flow").map((t) => (
             <Stack.Screen key={t.slug} name={`templates/${t.slug}`} />
           ))}

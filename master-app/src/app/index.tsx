@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, Input, Separator, Text } from "glacia-native";
 
 import { TEMPLATES } from "../templates";
+import { COMPONENTS } from "../components";
 import { useBackdropMode } from "../theme";
 import { ModeToggle } from "../backdrop";
 
@@ -29,6 +30,17 @@ export default function MasterHome() {
     );
   }, [query]);
 
+  const shownComponents = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return COMPONENTS;
+    return COMPONENTS.filter(
+      (e) =>
+        e.name.toLowerCase().includes(q) ||
+        e.blurb.toLowerCase().includes(q) ||
+        e.slug.replace(/-/g, " ").includes(q),
+    );
+  }, [query]);
+
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
       <View style={styles.headerRow}>
@@ -45,12 +57,12 @@ export default function MasterHome() {
       <View style={styles.search}>
         <Input
           isDark={isDark}
-          placeholder="Templates"
+          placeholder="Templates & components"
           value={query}
           onChangeText={setQuery}
           autoCapitalize="none"
           autoCorrect={false}
-          accessibilityLabel="Search templates"
+          accessibilityLabel="Search templates and components"
         />
       </View>
       <Card isDark={isDark} padding={0} style={styles.listCard}>
@@ -64,6 +76,69 @@ export default function MasterHome() {
             <Text isDark={isDark} muted style={styles.empty}>
               No template matches “{query}”.
             </Text>
+          }
+          // Components section, below the templates list in the same
+          // scroll: same row style (name + one-liner, tap to open).
+          // It lives in the footer so the templates FlatList above is
+          // untouched.
+          ListFooterComponent={
+            <View style={styles.componentsSection}>
+              <Text isDark={isDark} variant="title" style={styles.sectionTitle}>
+                Components
+              </Text>
+              <Text isDark={isDark} variant="caption" muted style={styles.subtitle}>
+                Glacia — {COMPONENTS.length} native components. Tap one to
+                open its live demo, then record it for the website
+                component list. Toggle ◐ for light, dark, and photo
+                backdrops.
+              </Text>
+              <Card isDark={isDark} padding={0} style={styles.componentsCard}>
+                {shownComponents.length === 0 ? (
+                  <Text isDark={isDark} muted style={styles.empty}>
+                    No component matches “{query}”.
+                  </Text>
+                ) : (
+                  shownComponents.map((item, i) => (
+                    <View key={item.slug}>
+                      {i > 0 && <Separator isDark={isDark} inset={16} />}
+                      <Pressable
+                        // Same route-param pattern as templates: the
+                        // detail page reads `backdrop` as its initial
+                        // mode (falling back to dark standalone).
+                        onPress={() =>
+                          router.push({
+                            pathname: `/components/${item.slug}`,
+                            params: { backdrop: mode },
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.name} — ${item.blurb}`}
+                        style={({ pressed }) => [
+                          styles.rowPress,
+                          pressed && {
+                            backgroundColor: isDark
+                              ? "rgba(255,255,255,0.08)"
+                              : "rgba(0,0,0,0.05)",
+                          },
+                        ]}
+                      >
+                        <View style={styles.flex}>
+                          <Text isDark={isDark} variant="body">
+                            {item.name}
+                          </Text>
+                          <Text isDark={isDark} variant="caption" muted style={styles.rowSub}>
+                            {item.blurb}
+                          </Text>
+                        </View>
+                        <Text isDark={isDark} variant="heading" muted>
+                          ›
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ))
+                )}
+              </Card>
+            </View>
           }
           renderItem={({ item }) => (
             <Pressable
@@ -128,4 +203,7 @@ const styles = StyleSheet.create({
   },
   rowSub: { marginTop: 2 },
   empty: { padding: 20, textAlign: "center" },
+  componentsSection: { marginTop: 28 },
+  sectionTitle: { fontSize: 40, letterSpacing: -0.6, marginTop: 4 },
+  componentsCard: { marginTop: 16, overflow: "hidden" },
 });

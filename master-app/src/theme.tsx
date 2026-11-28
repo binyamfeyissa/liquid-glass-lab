@@ -23,6 +23,10 @@ interface BackdropModeValue {
   mode: BackdropMode;
   /** Light → Dark → Image → Light. */
   cycleMode: () => void;
+  /** Set the mode directly. Component detail pages use this once on
+   *  mount to apply the `backdrop` route param the home list passed,
+   *  so a detail page opens on the background the owner just picked. */
+  setMode: (mode: BackdropMode) => void;
   /** What GlassProvider and the components should be told. The palm
    *  photo is dark, so Image mode renders the dark theme over it —
    *  same as the templates (`darkMode = backdrop !== "light"`). */
@@ -32,6 +36,7 @@ interface BackdropModeValue {
 const BackdropModeContext = createContext<BackdropModeValue>({
   mode: "light",
   cycleMode: () => {},
+  setMode: () => {},
   isDark: false,
 });
 
@@ -41,7 +46,7 @@ export function BackdropModeProvider({ children }: { children: ReactNode }) {
     setMode((m) => ORDER[(ORDER.indexOf(m) + 1) % ORDER.length]);
   }, []);
   const value = useMemo<BackdropModeValue>(
-    () => ({ mode, cycleMode, isDark: mode !== "light" }),
+    () => ({ mode, cycleMode, setMode, isDark: mode !== "light" }),
     [mode, cycleMode],
   );
   return (
