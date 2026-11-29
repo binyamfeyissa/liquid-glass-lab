@@ -12,6 +12,7 @@ import {
 import {
   colors,
   Card,
+  Field,
   SegmentedControl,
   Separator,
   Text,
@@ -20,6 +21,18 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { useHealth, type BackdropMode } from "./state";
+
+/** The library's form field (label + control + error/description), used
+ *  for every form in the template instead of a local wrapper. Screens
+ *  import it from here so the import depth stays the same. */
+export { Field };
+
+/** The padding every form field carries inside its card — the library
+ *  Field renders no padding of its own, so call sites pass this. */
+export const FIELD_PAD: ViewStyle = {
+  paddingHorizontal: 16,
+  paddingVertical: 12,
+};
 
 export const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
 
@@ -197,24 +210,6 @@ export function RowSeparator() {
   return <Separator isDark={darkMode} inset={16} />;
 }
 
-/** A label above a form control, used across Log and Profile. */
-export function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <T variant="label" muted style={styles.fieldLabel}>
-        {label}
-      </T>
-      {children}
-    </View>
-  );
-}
-
 /** A label + optional description on the left, a control on the right. */
 export function SettingRow({
   title,
@@ -286,6 +281,8 @@ export function NavRow({
 /*  Bars — the 7-day ruled mini-chart, from plain Views (glacia-       */
 /*  native has no chart components). Past days are neutral steps;      */
 /*  today is the one accent bar. Mono day labels under a hairline.     */
+/*  The axis label names the scale outright (e.g. "Scale 0 – 12,480    */
+/*  steps") so the chart never asks the reader to guess its range.     */
 /* ------------------------------------------------------------------ */
 
 export function Bars({
@@ -293,6 +290,7 @@ export function Bars({
   labels,
   height = 110,
   floor,
+  axisLabel,
 }: {
   values: number[];
   labels: string[];
@@ -300,6 +298,8 @@ export function Bars({
   /** Baseline the bars grow from; defaults to 0. Pass a value just under
    *  the data minimum for metrics like weight, where 0 is meaningless. */
   floor?: number;
+  /** The scale, written out (e.g. "Scale 0 – 12,480 steps"). */
+  axisLabel?: string;
 }) {
   const { backdrop } = useHealth();
   const chrome = chromeColors(backdrop);
@@ -308,6 +308,11 @@ export function Bars({
   const span = Math.max(max - min, 1);
   return (
     <View>
+      {axisLabel ? (
+        <Figure variant="caption" muted style={styles.axisLabel}>
+          {axisLabel}
+        </Figure>
+      ) : null}
       <View style={[styles.barsRow, { height }]}>
         {values.map((v, i) => {
           const isToday = i === values.length - 1;
@@ -373,13 +378,6 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginLeft: 4,
   },
-  field: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  fieldLabel: {
-    marginBottom: 8,
-  },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -406,6 +404,10 @@ const styles = StyleSheet.create({
   },
   navDetail: {
     flexShrink: 0,
+  },
+  axisLabel: {
+    alignSelf: "flex-end",
+    marginBottom: 8,
   },
   barsRow: {
     flexDirection: "row",

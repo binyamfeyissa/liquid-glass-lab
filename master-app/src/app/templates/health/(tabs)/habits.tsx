@@ -5,8 +5,10 @@ import { Badge, Button, Input, Stepper, Switch } from "glacia-native";
 import { useHealth } from "../state";
 import { dateKey, todayKey, weekdayLetter } from "../data";
 import {
+  accentColor,
   chromeColors,
   Field,
+  FIELD_PAD,
   Figure,
   ListCard,
   RowSeparator,
@@ -15,6 +17,9 @@ import {
   T,
 } from "../ui";
 
+/** One habit: name + streak + today switch, then its week of dots.
+ *  No card of its own — all habits share one list, separated by
+ *  hairlines, so the screen reads as a checklist, not a stack of cards. */
 function HabitCard({ habitId }: { habitId: string }) {
   const app = useHealth();
   const chrome = chromeColors(app.backdrop);
@@ -25,7 +30,7 @@ function HabitCard({ habitId }: { habitId: string }) {
   const weekCount = weekKeys.filter((k) => app.checkedOn(habit.id, k)).length;
 
   return (
-    <ListCard>
+    <View>
       <View style={styles.habitHead}>
         <View style={styles.flex1}>
           <T variant="body">{habit.name}</T>
@@ -73,7 +78,7 @@ function HabitCard({ habitId }: { habitId: string }) {
           );
         })}
       </View>
-    </ListCard>
+    </View>
   );
 }
 
@@ -109,17 +114,27 @@ export default function HabitsScreen() {
       title="Habits"
       subtitle="Checked off day by day — streaks from your check history"
     >
-      {app.habits.map((habit) => (
-        <View key={habit.id}>
-          <SectionTitle>{habit.name}</SectionTitle>
-          <HabitCard habitId={habit.id} />
-        </View>
-      ))}
+      <View>
+        <SectionTitle>This week</SectionTitle>
+        <ListCard>
+          {app.habits.map((habit, i) => (
+            <React.Fragment key={habit.id}>
+              {i > 0 ? <RowSeparator /> : null}
+              <HabitCard habitId={habit.id} />
+            </React.Fragment>
+          ))}
+        </ListCard>
+      </View>
 
       <View>
         <SectionTitle>New habit</SectionTitle>
         <ListCard>
-          <Field label="Habit name">
+          <Field
+            label="Habit name"
+            error={error || undefined}
+            isDark={app.darkMode}
+            style={FIELD_PAD}
+          >
             <Input
               value={name}
               onChangeText={(t) => {
@@ -148,11 +163,6 @@ export default function HabitsScreen() {
               isDark={app.darkMode}
             />
           </View>
-          {error ? (
-            <T variant="caption" style={[styles.error, { color: chrome.neg }]}>
-              {error}
-            </T>
-          ) : null}
           {added ? (
             <T variant="caption" style={[styles.saved, { color: chrome.pos }]}>
               Habit added — it is at the bottom of the list above
@@ -163,6 +173,7 @@ export default function HabitsScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Add habit"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={addHabit}
             >
               Add habit
@@ -207,10 +218,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
-  },
-  error: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
   },
   saved: {
     paddingHorizontal: 16,
