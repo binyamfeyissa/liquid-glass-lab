@@ -6,13 +6,10 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
 import {
   colors,
-  Badge,
-  Card,
+  Button,
   Progress,
   SegmentedControl,
   Separator,
@@ -20,6 +17,7 @@ import {
   type TextProps,
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { useLearn, type BackdropMode } from "./state";
 import { courseLessons, courseMinutes, type Course } from "./data";
@@ -208,6 +206,9 @@ export function Screen({
 
 /* ------------------------------------------------------------------ */
 /*  List vocabulary shared by the screens.                             */
+/*  The template is editorial, not a dashboard: rows live on the page  */
+/*  separated by hairlines (Ruled), never inside a glass card. Glass   */
+/*  is reserved for the floating TabBar.                               */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -218,24 +219,32 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
-  children,
-  style,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { darkMode } = useLearn();
+/** A plain ruled list: children separated by hairlines, no card, no
+ *  glass. Used for curriculum rows, certificates, settings groups and
+ *  any other list that used to sit inside a glass ListCard. */
+export function Ruled({ children }: { children: ReactNode }) {
+  const items = React.Children.toArray(children);
   return (
-    <Card isDark={darkMode} padding={8} style={style}>
-      {children}
-    </Card>
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <RowSeparator /> : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
   );
 }
 
 export function RowSeparator() {
   const { darkMode } = useLearn();
   return <Separator isDark={darkMode} inset={16} />;
+}
+
+/** A full-width hairline between open sections. */
+export function Rule() {
+  const { darkMode } = useLearn();
+  return <Separator isDark={darkMode} inset={0} />;
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -306,27 +315,67 @@ export function NavRow({
   );
 }
 
+/** Back navigation. The library's GhostButton has no icon slot (its
+ *  `icon` prop is dropped), so the arrow travels as a child — a row of
+ *  Hugeicons arrow + label inside the ghost button. */
+export function BackButton({
+  label,
+  onPress,
+  accessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  accessibilityLabel?: string;
+}) {
+  const { darkMode } = useLearn();
+  return (
+    <View style={styles.backWrap}>
+      <Button
+        accessibilityLabel={accessibilityLabel ?? `Go back to ${label}`}
+        variant="ghost"
+        onPress={onPress}
+        isDark={darkMode}
+      >
+        <View style={styles.backRow}>
+          <HugeiconsIcon
+            icon={ArrowLeft01Icon}
+            size={18}
+            color={darkMode ? colors.dark.foreground : colors.light.foreground}
+          />
+          <T variant="body" numberOfLines={1}>
+            {label}
+          </T>
+        </View>
+      </Button>
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  CourseCover — one flat plate: the course hue mixed toward the      */
 /*  mode neutral, a serif monogram, the category in sentence case.     */
+/*  When a bundled cover photo exists it replaces the flat plate.      */
 /* ------------------------------------------------------------------ */
 
 export function CourseCover({
   course,
   height = 120,
   image,
+  radius = 16,
 }: {
   course: Course;
   height?: number;
   /** Bundled cover photo; when provided it replaces the flat plate.
       Falls back to course.image. */
   image?: number;
+  /** Corner radius. 16 on cards, 0 when the cover bleeds edge to edge. */
+  radius?: number;
 }) {
   const { backdrop } = useLearn();
   const photo = image ?? course.image;
   if (photo) {
     return (
-      <View style={[styles.cover, { height }]}>
+      <View style={[styles.cover, { height, borderRadius: radius }]}>
         <Image source={photo} resizeMode="cover" style={StyleSheet.absoluteFill} />
       </View>
     );
@@ -334,7 +383,10 @@ export function CourseCover({
   const onPlate = backdrop === "light" ? "#1f1b16" : "#f7f4ee";
   return (
     <View
-      style={[styles.cover, { height, backgroundColor: plateColor(course, backdrop) }]}
+      style={[
+        styles.cover,
+        { height, borderRadius: radius, backgroundColor: plateColor(course, backdrop) },
+      ]}
     >
       <Serif variant="title" style={[styles.coverMonogram, { color: onPlate }]}>
         {initialsOfTitle(course.title)}
@@ -347,9 +399,12 @@ export function CourseCover({
 }
 
 /* ------------------------------------------------------------------ */
-/*  CourseCard — catalogue card used on Home and Discover. Shows the   */
-/*  live progress bar when the learner is enrolled: a thin burgundy   */
-/*  rule with its percent in mono.                                     */
+/*  CourseCard — the catalogue entry, now an open editorial card: the  */
+/*  photograph leads, the title sits underneath in serif, and the      */
+/*  meta follows in quiet type. No glass card, no badge row — the      */
+/*  category and level read as one small-caps line. Enrolled courses   */
+/*  keep their live progress as a thin burgundy rule with its percent  */
+/*  in mono.                                                           */
 /* ------------------------------------------------------------------ */
 
 export function CourseCard({
@@ -367,25 +422,25 @@ export function CourseCard({
   const progress = learn.progressFor(course);
 
   return (
-    <Card
-      isDark={learn.darkMode}
-      padding={0}
-      style={width ? { width } : undefined}
+    <Pressable
       onPress={onPress}
+      accessibilityRole="button"
       accessibilityLabel={`${course.title}, view course`}
+      style={({ pressed }) => [
+        styles.courseCard,
+        width ? { width } : undefined,
+        pressed && { opacity: 0.82 },
+      ]}
     >
-      <CourseCover course={course} height={104} image={course.image} />
+      <CourseCover course={course} height={width ? 148 : 200} image={course.image} />
       <View style={styles.courseBody}>
         <View style={styles.courseMetaRow}>
-          <Badge tone="muted" isDark={learn.darkMode}>
-            {course.level}
-          </Badge>
-          <T variant="caption" muted>
-            <Figure variant="caption" muted>
-              {course.rating.toFixed(1)}
-            </Figure>{" "}
-            · {course.reviews} reviews
+          <T variant="caption" muted style={styles.eyebrow}>
+            {course.category.toUpperCase()} · {course.level.toUpperCase()}
           </T>
+          <Figure variant="caption" muted>
+            {course.rating.toFixed(1)} · {course.reviews}
+          </Figure>
         </View>
         <Serif variant="heading" numberOfLines={2} style={styles.courseTitle}>
           {course.title}
@@ -431,7 +486,7 @@ export function CourseCard({
           </View>
         ) : null}
       </View>
-    </Card>
+    </Pressable>
   );
 }
 
@@ -466,6 +521,12 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 12,
   },
+  backWrap: { alignSelf: "flex-start" },
+  backRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   cover: {
     overflow: "hidden",
     justifyContent: "flex-end",
@@ -479,16 +540,21 @@ const styles = StyleSheet.create({
     marginTop: 4,
     opacity: 0.85,
   },
+  courseCard: {},
   courseBody: {
-    padding: 16,
-    gap: 8,
+    paddingTop: 12,
+    gap: 6,
   },
   courseMetaRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
   },
-  courseTitle: { lineHeight: 24 },
-  courseProgress: { marginTop: 4, gap: 8 },
+  eyebrow: {
+    letterSpacing: 0.6,
+  },
+  courseTitle: { lineHeight: 26 },
+  courseProgress: { marginTop: 6, gap: 8 },
   progressLabel: { marginTop: 0 },
 });

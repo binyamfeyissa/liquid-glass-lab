@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Badge, Button, Card, Progress } from "glacia-native";
+import { Badge, Button, Progress } from "glacia-native";
 
 import { useLearn } from "../state";
 import { QUIZ, QUIZ_PASS_PERCENT, findCourse } from "../data";
-import { Figure, Serif, T, accentColor } from "../ui";
+import { BackButton, Figure, Rule, Serif, T, accentColor } from "../ui";
 
 type Phase = "intro" | "question" | "result";
 
@@ -82,14 +82,11 @@ export default function QuizScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Button
+      <BackButton
+        label={course.title}
         accessibilityLabel="Go back to the course"
-        variant="ghost"
         onPress={() => router.back()}
-        isDark={learn.darkMode}
-      >
-        {course.title}
-      </Button>
+      />
 
       {phase === "intro" ? (
         <>
@@ -111,8 +108,9 @@ export default function QuizScreen() {
             </T>
           </View>
           {previous ? (
-            <Card isDark={learn.darkMode} padding={20}>
-              <View style={styles.rowBetween}>
+            <View>
+              <Rule />
+              <View style={styles.lastAttempt}>
                 <T variant="heading">Your last attempt</T>
                 <Badge tone="muted" isDark={learn.darkMode}>
                   {previous.passed ? "Passed" : "Not passed"}
@@ -126,9 +124,15 @@ export default function QuizScreen() {
                 <Figure>{previous.total}</Figure> correct (
                 <Figure>{previous.percent}%</Figure>)
               </T>
-            </Card>
+            </View>
           ) : null}
-          <Button isDark={learn.darkMode} accessibilityLabel="Start the quiz" variant="filled" onPress={start}>
+          <Button
+            isDark={learn.darkMode}
+            accessibilityLabel="Start the quiz"
+            variant="filled"
+            tint={accentColor(learn.backdrop)}
+            onPress={start}
+          >
             {previous ? "Retake the quiz" : "Start the quiz"}
           </Button>
         </>
@@ -215,7 +219,8 @@ export default function QuizScreen() {
           </View>
 
           {answered ? (
-            <Card isDark={learn.darkMode} padding={20}>
+            <View>
+              <Rule />
               <Badge tone="muted" isDark={learn.darkMode} style={styles.feedbackBadge}>
                 {selectedCorrect ? "Correct" : "Not quite"}
               </Badge>
@@ -226,12 +231,13 @@ export default function QuizScreen() {
                 isDark={learn.darkMode}
                 accessibilityLabel={index + 1 >= total ? "See my result" : "Next question"}
                 variant="filled"
+                tint={accentColor(learn.backdrop)}
                 onPress={next}
                 style={styles.nextButton}
               >
                 {index + 1 >= total ? "See my result" : "Next question"}
               </Button>
-            </Card>
+            </View>
           ) : (
             <T variant="caption" muted style={styles.hint}>
               Tap an answer to check it.
@@ -299,6 +305,7 @@ export default function QuizScreen() {
               isDark={learn.darkMode}
               accessibilityLabel="Retake the quiz"
               variant={passed ? "glass" : "filled"}
+              tint={passed ? undefined : accentColor(learn.backdrop)}
               onPress={start}
             >
               Retake the quiz
@@ -307,6 +314,7 @@ export default function QuizScreen() {
               isDark={learn.darkMode}
               accessibilityLabel="Back to the course"
               variant={passed ? "filled" : "glass"}
+              tint={passed ? accentColor(learn.backdrop) : undefined}
               onPress={() => router.replace(`/templates/learn/course/${course.id}`)}
             >
               Back to the course
@@ -344,6 +352,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
+  lastAttempt: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginTop: 16,
+  },
   progress: { marginTop: 12 },
   questionText: { marginTop: 16, lineHeight: 28 },
   options: { gap: 12 },
@@ -351,9 +366,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
   },
   optionPressed: { opacity: 0.75 },
@@ -373,8 +388,8 @@ const styles = StyleSheet.create({
   resultHead: { alignItems: "flex-start" },
   certificate: {
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 20,
+    padding: 28,
     alignItems: "center",
     gap: 8,
   },

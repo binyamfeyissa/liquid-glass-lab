@@ -3,9 +3,10 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   colors,
-  Avatar, Badge, Button, Card, Progress
+  Avatar, Badge, Button, Progress
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle02Icon from "@hugeicons/core-free-icons/CheckmarkCircle02Icon";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { useLearn } from "../state";
 import {
@@ -16,10 +17,11 @@ import {
   type Lesson,
 } from "../data";
 import {
+  BackButton,
   CourseCover,
   Figure,
-  ListCard,
-  RowSeparator,
+  Ruled,
+  Rule,
   SectionTitle,
   Serif,
   T,
@@ -72,18 +74,12 @@ export default function CourseScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Button
-        accessibilityLabel="Go back"
-        variant="ghost"
-        onPress={() => router.back()}
-        isDark={learn.darkMode}
-      >
-        Back
-      </Button>
+      <BackButton label="Back" onPress={() => router.back()} />
 
-      <Card isDark={learn.darkMode} padding={0}>
-        <CourseCover course={course} height={150} image={course.image} />
-      </Card>
+      {/* Cover photo, edge to edge — the photograph is the hero */}
+      <View style={styles.hero}>
+        <CourseCover course={course} height={260} radius={0} image={course.image} />
+      </View>
 
       <View>
         <View style={styles.metaRow}>
@@ -118,13 +114,14 @@ export default function CourseScreen() {
         </T>
       </View>
 
-      {/* Enrol / progress */}
-      <Card isDark={learn.darkMode} padding={20}>
+      {/* Enrol / progress — open, one big figure and a thin rule */}
+      <View>
+        <Rule />
         {enrolled ? (
           <>
             <View style={styles.progressHead}>
               <T variant="heading">{complete ? "Course complete" : "Your progress"}</T>
-              <Figure variant="heading">{progress}%</Figure>
+              <Figure variant="title">{progress}%</Figure>
             </View>
             <Progress
               value={progress}
@@ -148,6 +145,7 @@ export default function CourseScreen() {
                 isDark={learn.darkMode}
                 accessibilityLabel="Continue with the next lesson"
                 variant="filled"
+                tint={accentColor(learn.backdrop)}
                 onPress={() => openLesson(firstIncomplete)}
                 style={styles.cta}
               >{`Continue: ${firstIncomplete.title}`}</Button>
@@ -164,6 +162,7 @@ export default function CourseScreen() {
               isDark={learn.darkMode}
               accessibilityLabel="Enrol in this course"
               variant="filled"
+              tint={accentColor(learn.backdrop)}
               onPress={() => learn.enrol(course.id)}
               style={styles.cta}
             >
@@ -171,11 +170,12 @@ export default function CourseScreen() {
             </Button>
           </>
         )}
-      </Card>
+      </View>
 
       {/* Quiz */}
       {hasQuiz ? (
-        <Card isDark={learn.darkMode} padding={20}>
+        <View>
+          <Rule />
           <View style={styles.progressHead}>
             <T variant="heading">Check your understanding</T>
             {quiz ? (
@@ -197,37 +197,36 @@ export default function CourseScreen() {
             isDark={learn.darkMode}
             accessibilityLabel={quiz ? "Retake the quiz" : "Start the quiz"}
             variant={quiz ? "glass" : "filled"}
+            tint={quiz ? undefined : accentColor(learn.backdrop)}
             onPress={() => router.push(`/templates/learn/quiz/${course.id}`)}
             style={styles.cta}
           >
             {quiz ? "Retake the quiz" : "Start the quiz"}
           </Button>
-        </Card>
+        </View>
       ) : null}
 
       {/* Instructor */}
       <View>
         <SectionTitle>Your instructor</SectionTitle>
-        <Card isDark={learn.darkMode} padding={20}>
-          <View style={styles.instructorHead}>
-            <Avatar name={course.instructor.name} source={course.instructor.image} size="lg" isDark={learn.darkMode} />
-            <View style={styles.instructorText}>
-              <T variant="heading">{course.instructor.name}</T>
-              <T variant="caption" muted>
-                {course.instructor.role}
-              </T>
-              <T variant="caption" muted>
-                {course.instructor.courses} courses · {course.instructor.students} students
-              </T>
-            </View>
+        <View style={styles.instructorHead}>
+          <Avatar name={course.instructor.name} source={course.instructor.image} size="lg" isDark={learn.darkMode} />
+          <View style={styles.instructorText}>
+            <T variant="heading">{course.instructor.name}</T>
+            <T variant="caption" muted>
+              {course.instructor.role}
+            </T>
+            <T variant="caption" muted>
+              {course.instructor.courses} courses · {course.instructor.students} students
+            </T>
           </View>
-          <T variant="body" muted style={styles.instructorBio}>
-            {course.instructor.bio}
-          </T>
-        </Card>
+        </View>
+        <T variant="body" muted style={styles.instructorBio}>
+          {course.instructor.bio}
+        </T>
       </View>
 
-      {/* Curriculum */}
+      {/* Curriculum — ruled lesson rows, a check for done lessons */}
       <View>
         <SectionTitle>Curriculum</SectionTitle>
         {course.sections.map((section, sIdx) => (
@@ -237,56 +236,56 @@ export default function CourseScreen() {
               {"  "}
               <Serif variant="label">{section.title}</Serif>
             </T>
-            <ListCard>
-              {section.lessons.map((lesson, lIdx) => {
+            <Ruled>
+              {section.lessons.map((lesson) => {
                 const done = learn.isLessonComplete(lesson.id);
                 return (
-                  <React.Fragment key={lesson.id}>
-                    {lIdx > 0 ? <RowSeparator /> : null}
-                    <Pressable
-                      onPress={() => openLesson(lesson)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${lesson.title}, ${lesson.duration} minutes${done ? ", completed" : ""}`}
-                      style={({ pressed }) => [
-                        styles.lessonRow,
-                        pressed && {
-                          backgroundColor: learn.darkMode
-                            ? "rgba(255,255,255,0.08)"
-                            : "rgba(0,0,0,0.05)",
-                        },
-                      ]}
-                    >
-                      <View style={styles.lessonGlyph}>
-                        <Figure
-                          variant="body"
-                          style={done ? { color: accentColor(learn.backdrop) } : undefined}
-                        >
-                          {lIdx + 1}
+                  <Pressable
+                    key={lesson.id}
+                    onPress={() => openLesson(lesson)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${lesson.title}, ${lesson.duration} minutes${done ? ", completed" : ""}`}
+                    style={({ pressed }) => [
+                      styles.lessonRow,
+                      pressed && {
+                        backgroundColor: learn.darkMode
+                          ? "rgba(255,255,255,0.08)"
+                          : "rgba(0,0,0,0.05)",
+                      },
+                    ]}
+                  >
+                    <View style={styles.lessonGlyph}>
+                      <Figure
+                        variant="body"
+                        style={done ? { color: accentColor(learn.backdrop) } : undefined}
+                      >
+                        {courseLessons(course).findIndex((l) => l.id === lesson.id) + 1}
+                      </Figure>
+                    </View>
+                    <View style={styles.lessonText}>
+                      <T variant="body" numberOfLines={2}>
+                        {lesson.title}
+                      </T>
+                      <T variant="caption" muted>
+                        {lesson.type} ·{" "}
+                        <Figure variant="caption" muted>
+                          {lesson.duration} min
                         </Figure>
-                      </View>
-                      <View style={styles.lessonText}>
-                        <T variant="body" numberOfLines={2}>
-                          {lesson.title}
-                        </T>
-                        <T variant="caption" muted>
-                          {lesson.type} ·{" "}
-                          <Figure variant="caption" muted>
-                            {lesson.duration} min
-                          </Figure>
-                        </T>
-                      </View>
-                      {done ? (
-                        <Badge tone="muted" isDark={learn.darkMode}>
-                          Done
-                        </Badge>
-                      ) : (
-                        <HugeiconsIcon icon={ChevronRightIcon} size={18} color={learn.darkMode ? colors.dark.muted : colors.light.muted} />
-                      )}
-                    </Pressable>
-                  </React.Fragment>
+                      </T>
+                    </View>
+                    {done ? (
+                      <HugeiconsIcon
+                        icon={CheckmarkCircle02Icon}
+                        size={22}
+                        color={accentColor(learn.backdrop)}
+                      />
+                    ) : (
+                      <HugeiconsIcon icon={ChevronRightIcon} size={18} color={learn.darkMode ? colors.dark.muted : colors.light.muted} />
+                    )}
+                  </Pressable>
                 );
               })}
-            </ListCard>
+            </Ruled>
           </View>
         ))}
         {!enrolled ? (
@@ -308,19 +307,21 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   spaced: { marginVertical: 12 },
+  hero: { marginHorizontal: -24 },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     flexWrap: "wrap",
   },
-  title: { marginTop: 12, lineHeight: 36 },
+  title: { marginTop: 12, lineHeight: 38 },
   tagline: { marginTop: 8, marginBottom: 10 },
   progressHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
+    marginTop: 16,
   },
   progressBar: { marginTop: 16, marginBottom: 8 },
   cta: { marginTop: 16 },
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   instructorText: { flex: 1, gap: 2 },
-  instructorBio: { marginTop: 16 },
+  instructorBio: { marginTop: 16, lineHeight: 24 },
   sectionSpaced: { marginTop: 20 },
   sectionLabel: { marginBottom: 8 },
   lessonRow: {

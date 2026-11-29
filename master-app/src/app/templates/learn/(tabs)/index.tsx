@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Card, Chip, Progress } from "glacia-native";
+import { Avatar, Button, Chip, Progress } from "glacia-native";
 
 import { useLearn } from "../state";
 import { CATEGORIES, COURSES, USER_IMAGE, findLesson } from "../data";
 import {
   CourseCard,
+  CourseCover,
   Figure,
+  NavRow,
+  Rule,
   SectionTitle,
   Serif,
   T,
@@ -47,8 +50,8 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Streak + today's goal */}
-      <Card isDark={learn.darkMode} padding={20}>
+      {/* Streak + today's goal — open figures, no card */}
+      <View>
         <View style={styles.statRow}>
           <View style={styles.stat}>
             <Figure variant="title">{learn.streakDays}</Figure>
@@ -80,53 +83,54 @@ export default function HomeScreen() {
             {learn.minutesLearned} of {goal} min daily goal
           </Figure>
         </View>
-      </Card>
+      </View>
 
-      {/* Continue learning */}
+      {/* Continue learning — the featured hero: cover photo first, then
+          the lesson in serif, a thin progress rule, one burgundy action. */}
       {found ? (
         <View>
           <SectionTitle>Continue learning</SectionTitle>
-          <Card isDark={learn.darkMode} padding={20}>
-            <T variant="label" muted>
-              {found.course.title}
-            </T>
-            <Serif variant="heading" style={styles.continueTitle}>
-              {found.lesson.title}
-            </Serif>
-            <T variant="caption" muted>
-              Lesson{" "}
-              <Figure variant="caption" muted>
-                {found.index + 1}
-              </Figure>{" "}
-              ·{" "}
-              <Figure variant="caption" muted>
-                {found.lesson.duration} min
-              </Figure>{" "}
-              ·{" "}
-              <Figure variant="caption" muted>
-                {learn.progressFor(found.course)}%
-              </Figure>{" "}
-              of the course done
-            </T>
-            <Progress
-              value={learn.progressFor(found.course)}
-              tint={accentColor(learn.backdrop)}
-              isDark={learn.darkMode}
-              accessibilityLabel={`Course progress, ${learn.progressFor(found.course)} percent`}
-              style={styles.continueProgress}
-            />
-            <Button
-              isDark={learn.darkMode}
-              accessibilityLabel="Continue this lesson"
-              variant="filled"
-              onPress={() =>
-                router.push(`/templates/learn/lesson/${found.course.id}/${found.lesson.id}`)
-              }
-              style={styles.continueButton}
-            >
-              Continue lesson
-            </Button>
-          </Card>
+          <CourseCover course={found.course} height={180} image={found.course.image} />
+          <T variant="caption" muted style={styles.continueEyebrow}>
+            {found.course.title.toUpperCase()}
+          </T>
+          <Serif variant="title" style={styles.continueTitle}>
+            {found.lesson.title}
+          </Serif>
+          <T variant="caption" muted>
+            Lesson{" "}
+            <Figure variant="caption" muted>
+              {found.index + 1}
+            </Figure>{" "}
+            ·{" "}
+            <Figure variant="caption" muted>
+              {found.lesson.duration} min
+            </Figure>{" "}
+            ·{" "}
+            <Figure variant="caption" muted>
+              {learn.progressFor(found.course)}%
+            </Figure>{" "}
+            of the course done
+          </T>
+          <Progress
+            value={learn.progressFor(found.course)}
+            tint={accentColor(learn.backdrop)}
+            isDark={learn.darkMode}
+            accessibilityLabel={`Course progress, ${learn.progressFor(found.course)} percent`}
+            style={styles.continueProgress}
+          />
+          <Button
+            isDark={learn.darkMode}
+            accessibilityLabel="Continue this lesson"
+            variant="filled"
+            tint={accentColor(learn.backdrop)}
+            onPress={() =>
+              router.push(`/templates/learn/lesson/${found.course.id}/${found.lesson.id}`)
+            }
+            style={styles.continueButton}
+          >
+            Continue lesson
+          </Button>
         </View>
       ) : null}
 
@@ -174,20 +178,13 @@ export default function HomeScreen() {
       {/* Keep going */}
       <View>
         <SectionTitle>Your learning</SectionTitle>
-        <Card isDark={learn.darkMode} padding={20}>
-          <T variant="body">
-            <Figure>{learn.enrolledCourses.length}</Figure> courses in
-            progress · <Figure>{learn.coursesCompleted}</Figure> completed
-          </T>
-          <Button
-            isDark={learn.darkMode}
-            accessibilityLabel="Go to My Learning"
-            onPress={() => router.push("/templates/learn/(tabs)/learning")}
-            style={styles.learningButton}
-          >
-            Open My Learning
-          </Button>
-        </Card>
+        <Rule />
+        <NavRow
+          title="My Learning"
+          description={`${learn.enrolledCourses.length} courses in progress · ${learn.coursesCompleted} completed`}
+          onPress={() => router.push("/templates/learn/(tabs)/learning")}
+        />
+        <Rule />
       </View>
     </ScrollView>
   );
@@ -199,7 +196,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 112,
     paddingBottom: 128,
-    gap: 24,
+    gap: 32,
   },
   header: {
     flexDirection: "row",
@@ -215,10 +212,10 @@ const styles = StyleSheet.create({
   stat: { flex: 1, gap: 2 },
   goalBlock: { marginTop: 16, gap: 8 },
   goalLabel: { marginTop: 0 },
-  continueTitle: { marginTop: 8, marginBottom: 4, lineHeight: 28 },
+  continueEyebrow: { marginTop: 12, letterSpacing: 0.6 },
+  continueTitle: { marginTop: 6, marginBottom: 4, lineHeight: 34 },
   continueProgress: { marginTop: 16 },
   continueButton: { marginTop: 16 },
   chipRow: { gap: 8, paddingRight: 4, marginBottom: 16 },
   rail: { gap: 12, paddingRight: 4 },
-  learningButton: { marginTop: 16, alignSelf: "flex-start" },
 });
