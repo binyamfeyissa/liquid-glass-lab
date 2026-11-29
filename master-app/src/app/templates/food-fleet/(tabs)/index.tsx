@@ -1,19 +1,22 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Card, Switch } from "glacia-native";
+import { Avatar, Button, Card, Switch, colors } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 
 import { STAGES, useFleet } from "../state";
 import { USER_IMAGE } from "../data";
 import {
   Figure,
-  ListCard,
   RestaurantTile,
+  RouteStops,
   RowSeparator,
   Screen,
   SectionTitle,
-  SettingRow,
   T,
+  accentColor,
   money,
 } from "../ui";
 
@@ -21,36 +24,55 @@ export default function HomeScreen() {
   const fleet = useFleet();
   const offer = fleet.currentOffer;
   const feedDimmed = !fleet.online || !offer;
+  const accent = accentColor(fleet.backdrop);
+  const vehicle =
+    fleet.vehicle.charAt(0).toUpperCase() + fleet.vehicle.slice(1);
 
   return (
     <Screen belowTabBar title="Today">
-      {/* Rider header + online switch */}
-      <ListCard>
-        <SettingRow
-          title={fleet.riderName}
-          description={fleet.online ? "Online" : "Offline"}
-        >
-          <View style={styles.headerRight}>
-            <Avatar name={fleet.riderName} size="md" isDark={fleet.darkMode} source={USER_IMAGE} />
-            <Switch
-              isDark={fleet.darkMode}
-              value={fleet.online}
-              onValueChange={fleet.setOnline}
-              accessibilityLabel="Online"
-            />
-          </View>
-        </SettingRow>
-      </ListCard>
-
-      {/* Just-delivered confirmation */}
-      {fleet.lastDeliveredId ? (
-        <Card isDark={fleet.darkMode} padding={16}>
-          <Badge tone="muted" isDark={fleet.darkMode} style={styles.doneBadge}>
-            Delivery complete
-          </Badge>
-          <T variant="body" muted style={styles.doneText}>
-            The payout is in today's earnings below
+      {/* Rider status — the availability control, up front, on the open
+          background. The switch is the shift's on/off. */}
+      <View style={styles.header}>
+        <Avatar name={fleet.riderName} size="md" isDark={fleet.darkMode} source={USER_IMAGE} />
+        <View style={styles.flex}>
+          <T variant="heading">{fleet.riderName}</T>
+          <T variant="caption" muted>
+            {fleet.online ? "Online" : "Offline"} · {vehicle}
           </T>
+        </View>
+        <Switch
+          isDark={fleet.darkMode}
+          value={fleet.online}
+          onValueChange={fleet.setOnline}
+          accessibilityLabel="Online"
+        />
+      </View>
+
+      {/* The shift, answered at a glance: one hero figure for what the
+          day has earned, the jobs and distance as a quiet mono strip. */}
+      <View>
+        <T variant="label" muted>
+          Earned today
+        </T>
+        <Figure variant="title" style={styles.earned}>
+          {money(fleet.todayEarnings)}
+        </Figure>
+        <Figure variant="caption" muted>
+          {fleet.todayJobsDone} {fleet.todayJobsDone === 1 ? "job" : "jobs"} ·{" "}
+          {fleet.todayDistanceKm.toFixed(1)} km
+        </Figure>
+      </View>
+
+      {/* Just-delivered confirmation — a quiet inline row, not a card. */}
+      {fleet.lastDeliveredId ? (
+        <View style={styles.doneRow}>
+          <HugeiconsIcon icon={CheckmarkCircle01Icon} size={18} color={accent} />
+          <View style={styles.flex}>
+            <T variant="body">Delivery complete</T>
+            <T variant="caption" muted>
+              The payout is in today's earnings
+            </T>
+          </View>
           <Button
             isDark={fleet.darkMode}
             accessibilityLabel="Dismiss delivery confirmation"
@@ -59,39 +81,10 @@ export default function HomeScreen() {
           >
             Dismiss
           </Button>
-        </Card>
+        </View>
       ) : null}
 
-      {/* Today's numbers — computed from completed jobs, as one ledger */}
-      <View>
-        <SectionTitle>Today so far</SectionTitle>
-        <ListCard>
-          <View style={styles.statRow}>
-            <T variant="body" muted>
-              Earned
-            </T>
-            <Figure variant="heading">{money(fleet.todayEarnings)}</Figure>
-          </View>
-          <RowSeparator />
-          <View style={styles.statRow}>
-            <T variant="body" muted>
-              Jobs done
-            </T>
-            <Figure variant="heading">{fleet.todayJobsDone}</Figure>
-          </View>
-          <RowSeparator />
-          <View style={styles.statRow}>
-            <T variant="body" muted>
-              Distance
-            </T>
-            <Figure variant="heading">
-              {fleet.todayDistanceKm.toFixed(1)} km
-            </Figure>
-          </View>
-        </ListCard>
-      </View>
-
-      {/* Active job shortcut */}
+      {/* Active job shortcut — the live moment, in glass. */}
       {fleet.activeJob ? (
         <View>
           <SectionTitle>Active delivery</SectionTitle>
@@ -113,14 +106,19 @@ export default function HomeScreen() {
                 </T>
               </View>
               <Figure variant="heading">{money(fleet.activeJob.payout)}</Figure>
+              <HugeiconsIcon
+                icon={ChevronRightIcon}
+                size={20}
+                color={colors[fleet.darkMode ? "dark" : "light"].muted}
+              />
             </View>
           </Card>
         </View>
       ) : null}
 
-      {/* Job feed */}
+      {/* Job feed — the decision moment, in glass. */}
       <View style={{ opacity: fleet.online ? 1 : 0.45 }}>
-        <SectionTitle>New job offer</SectionTitle>
+        <SectionTitle>New offer</SectionTitle>
         {offer ? (
           <Card isDark={fleet.darkMode} padding={16}>
             <View style={styles.offerHead}>
@@ -134,21 +132,26 @@ export default function HomeScreen() {
               <Figure variant="title">{money(offer.payout)}</Figure>
             </View>
             <RowSeparator />
-            <View style={styles.offerFacts}>
-              <T variant="body">
-                Pick up · {offer.pickupAddress}
-              </T>
-              <T variant="body">
-                Drop off · {offer.dropoffAddress}
-              </T>
-              <T variant="caption" muted>
-                {offer.distanceKm.toFixed(1)} km total · order {money(offer.orderTotal)}
-              </T>
-            </View>
+            <RouteStops
+              pickup={{
+                title: `Pick up · ${offer.restaurant}`,
+                address: offer.pickupAddress,
+              }}
+              dropoff={{
+                title: `Drop off · ${offer.customerName}`,
+                address: offer.dropoffAddress,
+                meta: `${offer.distanceKm.toFixed(1)} km`,
+              }}
+            />
+            <RowSeparator />
+            <T variant="caption" muted style={styles.offerMeta}>
+              Order {money(offer.orderTotal)} · {offer.items}
+            </T>
             <Button
               isDark={fleet.darkMode}
               accessibilityLabel="View job offer"
               variant="filled"
+              tint={accent}
               disabled={!fleet.online}
               onPress={() => router.push("/templates/food-fleet/offer")}
               style={styles.offerButton}
@@ -157,15 +160,11 @@ export default function HomeScreen() {
             </Button>
           </Card>
         ) : (
-          <ListCard>
-            <View style={styles.emptyFeed}>
-              <T variant="body" muted>
-                {fleet.activeJob
-                  ? "Finish the active delivery to see the next offer"
-                  : "No more offers right now"}
-              </T>
-            </View>
-          </ListCard>
+          <T variant="body" muted style={styles.emptyFeed}>
+            {fleet.activeJob
+              ? "Finish the active delivery to see the next offer"
+              : "No more offers right now"}
+          </T>
         )}
         {feedDimmed && !fleet.online ? (
           <T variant="caption" muted style={styles.offlineNote}>
@@ -179,19 +178,16 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
-  doneBadge: { alignSelf: "flex-start" },
-  doneText: { marginTop: 8, marginBottom: 8 },
-  statRow: {
+  header: { flexDirection: "row", alignItems: "center", gap: 12 },
+  earned: { fontSize: 40, lineHeight: 44, marginTop: 4, marginBottom: 4 },
+  doneRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    gap: 12,
   },
   offerHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  offerFacts: { gap: 4, paddingVertical: 12 },
-  offerButton: { marginTop: 8 },
-  emptyFeed: { paddingVertical: 16, paddingHorizontal: 16 },
+  offerMeta: { paddingTop: 12 },
+  offerButton: { marginTop: 12 },
+  emptyFeed: { paddingVertical: 8, paddingHorizontal: 8 },
   offlineNote: { marginTop: 8, marginLeft: 8 },
 });

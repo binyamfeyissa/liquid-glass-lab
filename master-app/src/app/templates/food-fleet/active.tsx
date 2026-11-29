@@ -1,14 +1,16 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, Progress } from "glacia-native";
+import { Button, Progress, colors } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Message02Icon from "@hugeicons/core-free-icons/Message02Icon";
 
 import { STAGES, useFleet } from "./state";
 import {
+  Dot,
   Figure,
-  ListCard,
   RestaurantTile,
-  RowSeparator,
+  RouteStops,
   Screen,
   SectionTitle,
   T,
@@ -17,6 +19,9 @@ import {
   money,
 } from "./ui";
 
+/** Short stage names for the stepper — the hero names the full stage. */
+const SHORT_STAGES = ["Pickup", "Confirm", "Drop-off", "Deliver"];
+
 export default function ActiveScreen() {
   const fleet = useFleet();
   const job = fleet.activeJob;
@@ -24,21 +29,19 @@ export default function ActiveScreen() {
   if (!job) {
     return (
       <Screen title="Active job" subtitle="No delivery in progress">
-        <Card isDark={fleet.darkMode} padding={20}>
-          <T variant="body" muted>
-            You have no active delivery. Accept an offer from Home and it will
-            appear here
-          </T>
-          <Button
-            isDark={fleet.darkMode}
-            accessibilityLabel="Back to home"
-            variant="filled"
-            onPress={() => router.replace("/templates/food-fleet/(tabs)")}
-            style={styles.backButton}
-          >
-            Back to Home
-          </Button>
-        </Card>
+        <T variant="body" muted>
+          You have no active delivery. Accept an offer from Home and it will
+          appear here
+        </T>
+        <Button
+          isDark={fleet.darkMode}
+          accessibilityLabel="Back to home"
+          variant="ghost"
+          onPress={() => router.replace("/templates/food-fleet/(tabs)")}
+          style={styles.backButton}
+        >
+          Back to Home
+        </Button>
       </Screen>
     );
   }
@@ -47,6 +50,8 @@ export default function ActiveScreen() {
   const isLast = stage === STAGES.length - 1;
   const accent = accentColor(fleet.backdrop);
   const chrome = chromeColors(fleet.backdrop);
+  const ink = fleet.darkMode ? "#ededed" : "#1f1b16";
+  const muted = colors[fleet.darkMode ? "dark" : "light"].muted;
 
   const finish = () => {
     fleet.advanceStage();
@@ -55,113 +60,108 @@ export default function ActiveScreen() {
 
   return (
     <Screen title="Active delivery">
-      {/* Step progress */}
+      {/* The current stage is the hero: its name large, the step count
+          quiet, the bar under it — then a compact stepper of four dots,
+          the current one in amber. */}
       <View>
+        <T variant="heading" style={styles.stageTitle}>
+          {STAGES[stage]}
+        </T>
+        <Figure variant="caption" muted style={styles.stageCount}>
+          Step {stage + 1} of {STAGES.length}
+        </Figure>
         <Progress
           value={((stage + 1) / STAGES.length) * 100}
           accessibilityLabel={`Step ${stage + 1} of ${STAGES.length}`}
           isDark={fleet.darkMode}
           tint={accent}
         />
-        <View style={styles.stageRow}>
-          {STAGES.map((label, i) => (
-            <T
-              key={label}
-              variant="caption"
-              muted={i > stage}
-              style={{
-                fontSize: 11,
-                ...(i === stage
-                  ? { color: accent, fontWeight: "600" as const }
-                  : null),
-              }}
-            >
-              {label}
-            </T>
-          ))}
+        <View style={styles.stepper}>
+          <View style={[styles.stepLine, { backgroundColor: chrome.line }]} />
+          <View style={styles.stepRow}>
+            {STAGES.map((_, i) => (
+              <View key={SHORT_STAGES[i]} style={styles.stepCol}>
+                {i < stage ? (
+                  <Dot color={ink} size={8} />
+                ) : i === stage ? (
+                  <Dot color={accent} size={10} />
+                ) : (
+                  <View style={[styles.stepHollow, { borderColor: muted }]} />
+                )}
+                <T
+                  variant="caption"
+                  muted={i > stage}
+                  style={{
+                    fontSize: 11,
+                    textAlign: "center",
+                    ...(i === stage
+                      ? { color: accent, fontWeight: "600" as const }
+                      : null),
+                  }}
+                >
+                  {SHORT_STAGES[i]}
+                </T>
+              </View>
+            ))}
+          </View>
         </View>
       </View>
 
-      {/* Composed route panel — a stylised panel, not a real map */}
+      {/* The route — a composed panel, not a real map. The two stops
+          carry the map language: amber pin for pickup, ink pin for
+          drop-off, one hairline route between them. */}
       <View>
         <SectionTitle>Route</SectionTitle>
         <View style={[styles.routePanel, { backgroundColor: chrome.bar }]}>
-          <View style={styles.stopRow}>
-            <View style={[styles.stopDot, { backgroundColor: accent }]} />
-            <View style={styles.flex}>
-              <T variant="body" style={styles.routeText}>
-                Pick up · {job.restaurant}
-              </T>
-              <T variant="caption" muted style={styles.routeSub}>
-                {job.pickupAddress}
-              </T>
-            </View>
-            {job.pickupTime ? (
-              <Figure variant="caption" muted>
-                {job.pickupTime}
-              </Figure>
-            ) : null}
-          </View>
-          <View style={[styles.routeLine, { backgroundColor: chrome.line }]} />
-          <View style={styles.stopRow}>
-            <View
-              style={[
-                styles.stopDot,
-                {
-                  backgroundColor:
-                    fleet.backdrop === "light" ? "#1f1b16" : "#ededed",
-                },
-              ]}
-            />
-            <View style={styles.flex}>
-              <T variant="body" style={styles.routeText}>
-                Drop off · {job.customerName}
-              </T>
-              <T variant="caption" muted style={styles.routeSub}>
-                {job.dropoffAddress}
-              </T>
-            </View>
-            <T variant="caption" muted>
-              {job.distanceKm.toFixed(1)} km
-            </T>
-          </View>
+          <RouteStops
+            pickup={{
+              title: `Pick up · ${job.restaurant}`,
+              address: job.pickupAddress,
+              meta: job.pickupTime,
+            }}
+            dropoff={{
+              title: `Drop off · ${job.customerName}`,
+              address: job.dropoffAddress,
+              meta: `${job.distanceKm.toFixed(1)} km`,
+            }}
+          />
         </View>
       </View>
 
-      {/* Order details */}
+      {/* Order — the items, the total, and the customer note as its own
+          clearly-labelled block. The note is an instruction, not prose. */}
       <View>
         <SectionTitle>Order</SectionTitle>
-        <ListCard>
-          <View style={styles.detailPad}>
-            <View style={styles.head}>
-              <RestaurantTile name={job.restaurant} colors={job.colors} />
-              <View style={styles.flex}>
-                <T variant="body">{job.items}</T>
-                <T variant="caption" muted>
-                  Order total {money(job.orderTotal)} · pre-paid by customer
-                </T>
-              </View>
-            </View>
-            {job.note ? (
-              <>
-                <RowSeparator />
-                <T variant="body" style={styles.note}>
-                  {job.note}
-                </T>
-                <T variant="caption" muted>
-                  Customer note
-                </T>
-              </>
-            ) : null}
+        <View style={styles.orderHead}>
+          <RestaurantTile name={job.restaurant} colors={job.colors} />
+          <View style={styles.flex}>
+            <T variant="body">{job.items}</T>
+            <T variant="caption" muted>
+              Order total {money(job.orderTotal)} · pre-paid by customer
+            </T>
           </View>
-        </ListCard>
+        </View>
+        {job.note ? (
+          <View style={[styles.noteBlock, { backgroundColor: chrome.fill }]}>
+            <HugeiconsIcon icon={Message02Icon} size={16} color={muted} />
+            <View style={styles.flex}>
+              <T variant="caption" muted>
+                Customer note
+              </T>
+              <T variant="body" style={styles.note}>
+                {job.note}
+              </T>
+            </View>
+          </View>
+        ) : null}
       </View>
 
-      {/* The one big step button */}
+      {/* The one big step button — the primary action, in the accent. */}
       <Button
         isDark={fleet.darkMode}
         accessibilityLabel={STAGES[stage]}
         variant="filled"
+        tint={accent}
         size="lg"
         onPress={isLast ? finish : fleet.advanceStage}
       >
@@ -174,27 +174,35 @@ export default function ActiveScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   backButton: { marginTop: 16 },
-  stageRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 8,
+  stageTitle: { fontSize: 28, lineHeight: 34 },
+  stageCount: { marginTop: 4, marginBottom: 12 },
+  stepper: { marginTop: 16, position: "relative" },
+  stepLine: {
+    position: "absolute",
+    left: "12.5%",
+    right: "12.5%",
+    top: 4,
+    height: 2,
+  },
+  stepRow: { flexDirection: "row" },
+  stepCol: { flex: 1, alignItems: "center", gap: 8 },
+  stepHollow: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.5,
   },
   routePanel: {
     borderRadius: 20,
     padding: 20,
-    gap: 4,
   },
-  stopRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  stopDot: { width: 12, height: 12, borderRadius: 6 },
-  routeLine: {
-    width: 2,
-    height: 24,
-    marginLeft: 5,
+  orderHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  noteBlock: {
+    flexDirection: "row",
+    gap: 12,
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 12,
   },
-  routeText: { fontWeight: "600" },
-  routeSub: { marginTop: 2 },
-  detailPad: { padding: 16, gap: 4 },
-  head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  note: { marginTop: 4 },
+  note: { marginTop: 2 },
 });

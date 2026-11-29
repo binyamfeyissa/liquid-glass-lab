@@ -6,13 +6,9 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
 import {
   colors,
-  Badge,
-  Card,
   SegmentedControl,
   Separator,
   Text,
@@ -20,6 +16,7 @@ import {
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import MapPinIcon from "@hugeicons/core-free-icons/MapPinIcon";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { RESTAURANT_IMAGES, type Job } from "./data";
 import { useFleet, type BackdropMode } from "./state";
@@ -201,24 +198,30 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
-  children,
-  style,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { darkMode } = useFleet();
-  return (
-    <Card isDark={darkMode} padding={8} style={style}>
-      {children}
-    </Card>
-  );
-}
-
 export function RowSeparator() {
   const { darkMode } = useFleet();
   return <Separator isDark={darkMode} inset={16} />;
+}
+
+/**
+ * Ruled — a plain list on the background, rows separated by hairlines.
+ * The glass Card is reserved for the live moments (the offer, the active
+ * delivery); everything else sits directly on the backdrop like a
+ * Settings/Reminders list. Rows inside carry their own 16pt horizontal
+ * padding, so the hairlines line up with the row text.
+ */
+export function Ruled({ children }: { children: ReactNode }) {
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <RowSeparator /> : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
+  );
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -284,6 +287,122 @@ export function NavRow({
       ) : null}
       <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[darkMode ? "dark" : "light"].muted} />
     </Pressable>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Status as a dot + a word — the quiet status language.              */
+/*  A filled dot carries the state; the word carries the meaning.      */
+/*  No filled semantic badges anywhere in the template.                */
+/* ------------------------------------------------------------------ */
+
+export function Dot({ color, size = 8 }: { color: string; size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: color,
+      }}
+    />
+  );
+}
+
+export function statusLabel(status: Job["status"]): string {
+  return status === "completed"
+    ? "Completed"
+    : status === "active"
+      ? "Active"
+      : status === "declined"
+        ? "Declined"
+        : "Offer";
+}
+
+/** Live states (active, offer) get the amber; finished gets ink; declined
+ *  gets a muted grey. The dot is the only colour the status spends. */
+export function statusDotColor(status: Job["status"], mode: BackdropMode): string {
+  if (status === "active" || status === "offer") return accentColor(mode);
+  if (status === "completed") return mode === "light" ? "#1f1b16" : "#ededed";
+  return "rgba(127,127,127,0.6)";
+}
+
+export function StatusText({ status }: { status: Job["status"] }) {
+  const { backdrop } = useFleet();
+  return (
+    <View style={styles.statusLine}>
+      <Dot color={statusDotColor(status, backdrop)} />
+      <T variant="caption" muted>
+        {statusLabel(status)}
+      </T>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Route stops — the map language of the template.                    */
+/*  Pickup gets the amber pin, drop-off the ink pin, joined by one     */
+/*  hairline route. Used on Home, Offer and Active so the route reads  */
+/*  the same everywhere. The panel itself is a composed surface, not   */
+/*  a real map — glacia-native ships no map component.                 */
+/* ------------------------------------------------------------------ */
+
+export interface RouteStop {
+  title: string;
+  address: string;
+  /** Right-aligned mono meta: a time, or the distance. */
+  meta?: string;
+}
+
+function Stop({
+  kind,
+  title,
+  address,
+  meta,
+}: RouteStop & { kind: "pickup" | "dropoff" }) {
+  const { darkMode, backdrop } = useFleet();
+  const accent = accentColor(backdrop);
+  const ink = darkMode ? "#ededed" : "#1f1b16";
+  return (
+    <View style={styles.stopRow}>
+      <View style={styles.stopIcon}>
+        <HugeiconsIcon
+          icon={MapPinIcon}
+          size={16}
+          color={kind === "pickup" ? accent : ink}
+        />
+      </View>
+      <View style={styles.flex}>
+        <T variant="body" style={styles.stopTitle}>
+          {title}
+        </T>
+        <T variant="caption" muted style={styles.stopSub}>
+          {address}
+        </T>
+      </View>
+      {meta ? (
+        <Figure variant="caption" muted>
+          {meta}
+        </Figure>
+      ) : null}
+    </View>
+  );
+}
+
+export function RouteStops({
+  pickup,
+  dropoff,
+}: {
+  pickup: RouteStop;
+  dropoff: RouteStop;
+}) {
+  const { backdrop } = useFleet();
+  return (
+    <View>
+      <Stop kind="pickup" {...pickup} />
+      <View style={[styles.stopsLine, { backgroundColor: chromeColors(backdrop).line }]} />
+      <Stop kind="dropoff" {...dropoff} />
+    </View>
   );
 }
 
@@ -355,26 +474,8 @@ export function RestaurantTile({
   );
 }
 
-/** Job status as a quiet badge — the word carries the meaning. */
-export function StatusBadge({ status }: { status: Job["status"] }) {
-  const { darkMode } = useFleet();
-  const label =
-    status === "completed"
-      ? "Completed"
-      : status === "active"
-        ? "Active"
-        : status === "declined"
-          ? "Declined"
-          : "Offer";
-  return (
-    <Badge tone="muted" isDark={darkMode}>
-      {label}
-    </Badge>
-  );
-}
-
 /**
- * Stars are Lucide icons — glacia-native has no rating widget.
+ * Stars are Hugeicons — glacia-native has no rating widget.
  * Set in ink, never in an accent: the number beside them is the figure.
  */
 export function Stars({ count, size = 15 }: { count: number; size?: number }) {
@@ -394,7 +495,12 @@ export function Stars({ count, size = 15 }: { count: number; size?: number }) {
   );
 }
 
-/** One job in a list — used on the Jobs tab. */
+/**
+ * One job in a list — a receipt row. Left: photo, name, status dot +
+ * word with the time. Right: payout and distance, both mono figures,
+ * right-aligned. The distance lives here; the full route is on the
+ * job detail screen.
+ */
 export function JobRow({
   job,
   onPress,
@@ -403,6 +509,7 @@ export function JobRow({
   onPress?: () => void;
 }) {
   const { darkMode, backdrop } = useFleet();
+  const time = job.deliveredTime ?? job.pickupTime;
   const body = (
     <>
       <RestaurantTile name={job.restaurant} colors={job.colors} />
@@ -410,14 +517,24 @@ export function JobRow({
         <T variant="body" numberOfLines={1}>
           {job.restaurant}
         </T>
-        <T variant="caption" muted style={styles.description}>
-          {job.dropoffAddress} · {job.distanceKm.toFixed(1)} km
-        </T>
-        <View style={styles.badgeWrap}>
-          <StatusBadge status={job.status} />
+        <View style={styles.statusLine}>
+          <Dot color={statusDotColor(job.status, backdrop)} />
+          <T variant="caption" muted>
+            {statusLabel(job.status)}
+          </T>
+          {time ? (
+            <Figure variant="caption" muted>
+              · {time}
+            </Figure>
+          ) : null}
         </View>
       </View>
-      <Figure variant="heading">{money(job.payout)}</Figure>
+      <View style={styles.jobFigures}>
+        <Figure variant="heading">{money(job.payout)}</Figure>
+        <Figure variant="caption" muted>
+          {job.distanceKm.toFixed(1)} km
+        </Figure>
+      </View>
     </>
   );
   if (!onPress) return <View style={styles.jobRow}>{body}</View>;
@@ -472,7 +589,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeWrap: { marginTop: 4, alignSelf: "flex-start" },
+  statusLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  stopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 6,
+  },
+  stopIcon: { width: 20, alignItems: "center", flexShrink: 0 },
+  stopTitle: { fontWeight: "600" },
+  stopSub: { marginTop: 2 },
+  stopsLine: {
+    width: 2,
+    height: 12,
+    marginLeft: 9,
+  },
   jobRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -481,4 +617,5 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 12,
   },
+  jobFigures: { alignItems: "flex-end", gap: 2, flexShrink: 0 },
 });

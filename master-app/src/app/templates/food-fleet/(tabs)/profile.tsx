@@ -1,24 +1,28 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Card, Field, Input, Select, Switch } from "glacia-native";
+import { Avatar, Button, Card, Field, Input, Select, Switch } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
 
 import { USER_IMAGE, VEHICLES } from "../data";
 import { useFleet } from "../state";
 import {
   BackdropControl,
-  ListCard,
+  Dot,
   NavRow,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
   T,
+  accentColor,
 } from "../ui";
 
 export default function ProfileScreen() {
   const fleet = useFleet();
   const [saved, setSaved] = useState(false);
+  const accent = accentColor(fleet.backdrop);
 
   const save = () => setSaved(true);
   const edit = (fn: (v: string) => void) => (v: string) => {
@@ -28,7 +32,8 @@ export default function ProfileScreen() {
 
   return (
     <Screen belowTabBar title="Profile" subtitle="Rider details and app settings">
-      {/* Header */}
+      {/* Identity — photo, name, rating, and a status dot for availability.
+          No badge: the dot + word carry the state. */}
       <View style={styles.header}>
         <Avatar name={fleet.riderName || "Rider"} size="lg" isDark={fleet.darkMode} source={USER_IMAGE} />
         <View style={styles.headerText}>
@@ -36,70 +41,80 @@ export default function ProfileScreen() {
           <T variant="caption" muted>
             Courier · {fleet.averageRating.toFixed(1)} average rating
           </T>
+          <View style={styles.statusLine}>
+            <Dot
+              color={
+                fleet.online ? accent : "rgba(127,127,127,0.6)"
+              }
+            />
+            <T variant="caption" muted>
+              {fleet.online ? "Online" : "Offline"}
+            </T>
+          </View>
         </View>
-        <Badge tone="muted" isDark={fleet.darkMode}>
-          {fleet.online ? "Online" : "Offline"}
-        </Badge>
       </View>
 
-      {/* Editable profile form */}
+      {/* Editable profile form — fields grouped by proximity, the save
+          action below them. */}
       <View>
         <SectionTitle>Rider details</SectionTitle>
-        <ListCard>
-          <View style={styles.form}>
-            <Field label="Full name" isDark={fleet.darkMode}>
-              <Input
-                value={fleet.riderName}
-                onChangeText={edit(fleet.setRiderName)}
-                placeholder="Your name"
-                accessibilityLabel="Full name"
-                isDark={fleet.darkMode}
-              />
-            </Field>
-            <Field label="Phone" isDark={fleet.darkMode}>
-              <Input
-                value={fleet.riderPhone}
-                onChangeText={edit(fleet.setRiderPhone)}
-                placeholder="+1 555 000 0000"
-                keyboardType="phone-pad"
-                accessibilityLabel="Phone"
-                isDark={fleet.darkMode}
-              />
-            </Field>
-            <Field label="Vehicle" isDark={fleet.darkMode}>
-              <Select
-                value={fleet.vehicle}
-                onValueChange={(v) => {
-                  fleet.setVehicle(v);
-                  setSaved(false);
-                }}
-                options={VEHICLES}
-                accessibilityLabel="Vehicle"
-                isDark={fleet.darkMode}
-              />
-            </Field>
-            <Button
+        <View style={styles.form}>
+          <Field label="Full name" isDark={fleet.darkMode}>
+            <Input
+              value={fleet.riderName}
+              onChangeText={edit(fleet.setRiderName)}
+              placeholder="Your name"
+              accessibilityLabel="Full name"
               isDark={fleet.darkMode}
-              accessibilityLabel="Save rider details"
-              variant="filled"
-              disabled={!fleet.riderName.trim() || !fleet.riderPhone.trim()}
-              onPress={save}
-            >
-              Save details
-            </Button>
-            {saved ? (
-              <Badge tone="muted" isDark={fleet.darkMode} style={styles.savedBadge}>
-                Saved
-              </Badge>
-            ) : null}
+            />
+          </Field>
+          <Field label="Phone" isDark={fleet.darkMode}>
+            <Input
+              value={fleet.riderPhone}
+              onChangeText={edit(fleet.setRiderPhone)}
+              placeholder="+1 555 000 0000"
+              keyboardType="phone-pad"
+              accessibilityLabel="Phone"
+              isDark={fleet.darkMode}
+            />
+          </Field>
+          <Field label="Vehicle" isDark={fleet.darkMode}>
+            <Select
+              value={fleet.vehicle}
+              onValueChange={(v) => {
+                fleet.setVehicle(v);
+                setSaved(false);
+              }}
+              options={VEHICLES}
+              accessibilityLabel="Vehicle"
+              isDark={fleet.darkMode}
+            />
+          </Field>
+        </View>
+        <Button
+          isDark={fleet.darkMode}
+          accessibilityLabel="Save rider details"
+          variant="filled"
+          tint={accent}
+          disabled={!fleet.riderName.trim() || !fleet.riderPhone.trim()}
+          onPress={save}
+        >
+          Save details
+        </Button>
+        {saved ? (
+          <View style={styles.savedRow}>
+            <HugeiconsIcon icon={CheckmarkCircle01Icon} size={16} color={accent} />
+            <T variant="caption" muted>
+              Saved
+            </T>
           </View>
-        </ListCard>
+        ) : null}
       </View>
 
-      {/* Availability + app settings */}
+      {/* Availability + app settings — a ruled list, Settings-style. */}
       <View>
         <SectionTitle>Settings</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow title="Available for offers">
             <Switch
               isDark={fleet.darkMode}
@@ -108,7 +123,6 @@ export default function ProfileScreen() {
               accessibilityLabel="Available for offers"
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="New offer alerts"
             description="A buzz when a new job arrives"
@@ -120,7 +134,6 @@ export default function ProfileScreen() {
               accessibilityLabel="New offer alerts"
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Payout alerts"
             description="When a cash out is sent"
@@ -132,7 +145,7 @@ export default function ProfileScreen() {
               accessibilityLabel="Payout alerts"
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* The three backgrounds */}
@@ -146,17 +159,15 @@ export default function ProfileScreen() {
         </Card>
       </View>
 
-      {/* Ratings shortcut */}
+      {/* Ratings shortcut — a plain row. */}
       <View>
         <SectionTitle>More</SectionTitle>
-        <ListCard>
-          <NavRow
-            title="Customer ratings"
-            description="See what customers said about you"
-            detail={fleet.averageRating.toFixed(1)}
-            onPress={() => router.push("/templates/food-fleet/ratings")}
-          />
-        </ListCard>
+        <NavRow
+          title="Customer ratings"
+          description="See what customers said about you"
+          detail={fleet.averageRating.toFixed(1)}
+          onPress={() => router.push("/templates/food-fleet/ratings")}
+        />
       </View>
     </Screen>
   );
@@ -165,7 +176,18 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 16 },
   headerText: { flex: 1 },
-  form: { padding: 16, gap: 16 },
-  savedBadge: { alignSelf: "flex-start" },
+  statusLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  form: { gap: 16 },
+  savedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+  },
   backdropNote: { marginTop: 12 },
 });

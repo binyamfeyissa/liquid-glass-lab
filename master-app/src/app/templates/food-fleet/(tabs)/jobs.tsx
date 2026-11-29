@@ -1,9 +1,21 @@
 import React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
+import { Card, colors } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 
-import { useFleet } from "../state";
-import { JobRow, ListCard, RowSeparator, Screen, SectionTitle, T } from "../ui";
+import { STAGES, useFleet } from "../state";
+import {
+  Figure,
+  JobRow,
+  RestaurantTile,
+  Ruled,
+  Screen,
+  SectionTitle,
+  T,
+  money,
+} from "../ui";
 
 export default function JobsScreen() {
   const fleet = useFleet();
@@ -15,40 +27,59 @@ export default function JobsScreen() {
       {active ? (
         <View>
           <SectionTitle>In progress</SectionTitle>
-          <ListCard>
-            <JobRow job={active} onPress={() => router.push("/templates/food-fleet/active")} />
-          </ListCard>
+          <Card
+            isDark={fleet.darkMode}
+            padding={16}
+            onPress={() => router.push("/templates/food-fleet/active")}
+            accessibilityLabel="Open active delivery"
+          >
+            <View style={styles.activeHead}>
+              <RestaurantTile name={active.restaurant} colors={active.colors} />
+              <View style={styles.flex}>
+                <T variant="body">{active.restaurant}</T>
+                <T variant="caption" muted>
+                  Step {fleet.stage + 1} of {STAGES.length} · {STAGES[fleet.stage]}
+                </T>
+              </View>
+              <Figure variant="heading">{money(active.payout)}</Figure>
+              <HugeiconsIcon
+                icon={ChevronRightIcon}
+                size={20}
+                color={colors[fleet.darkMode ? "dark" : "light"].muted}
+              />
+            </View>
+          </Card>
         </View>
       ) : null}
 
       <View>
         <SectionTitle>Finished today</SectionTitle>
         {finished.length ? (
-          <ListCard>
-            {finished.map((job, i) => (
-              <React.Fragment key={job.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <JobRow
-                  job={job}
-                  onPress={
-                    job.status === "completed"
-                      ? () => router.push(`/templates/food-fleet/job/${job.id}`)
-                      : undefined
-                  }
-                />
-              </React.Fragment>
+          <Ruled>
+            {finished.map((job) => (
+              <JobRow
+                key={job.id}
+                job={job}
+                onPress={
+                  job.status === "completed"
+                    ? () => router.push(`/templates/food-fleet/job/${job.id}`)
+                    : undefined
+                }
+              />
             ))}
-          </ListCard>
+          </Ruled>
         ) : (
-          <ListCard>
-            <View style={{ padding: 16 }}>
-              <T variant="body" muted>
-                No finished jobs yet — accept an offer from Home
-              </T>
-            </View>
-          </ListCard>
+          <T variant="body" muted style={styles.empty}>
+            No finished jobs yet — accept an offer from Home
+          </T>
         )}
       </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  activeHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  empty: { paddingVertical: 8, paddingHorizontal: 8 },
+});

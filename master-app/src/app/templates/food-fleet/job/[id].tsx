@@ -1,19 +1,21 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Card } from "glacia-native";
+import { Button } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Message02Icon from "@hugeicons/core-free-icons/Message02Icon";
 
 import { useFleet } from "../state";
 import {
   Figure,
-  ListCard,
   RestaurantTile,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
-  StatusBadge,
+  StatusText,
   T,
+  chromeColors,
   money,
 } from "../ui";
 
@@ -25,68 +27,76 @@ export default function JobDetailScreen() {
   if (!job) {
     return (
       <Screen title="Job" subtitle="Not found">
-        <Card isDark={fleet.darkMode} padding={20}>
-          <T variant="body" muted>
-            This job is not on today's list
-          </T>
-          <Button
-            isDark={fleet.darkMode}
-            accessibilityLabel="Back to jobs"
-            variant="filled"
-            onPress={() => router.replace("/templates/food-fleet/(tabs)/jobs")}
-            style={styles.backButton}
-          >
-            Back to Jobs
-          </Button>
-        </Card>
+        <T variant="body" muted>
+          This job is not on today's list
+        </T>
+        <Button
+          isDark={fleet.darkMode}
+          accessibilityLabel="Back to jobs"
+          variant="ghost"
+          onPress={() => router.replace("/templates/food-fleet/(tabs)/jobs")}
+          style={styles.backButton}
+        >
+          Back to Jobs
+        </Button>
       </Screen>
     );
   }
 
+  const chrome = chromeColors(fleet.backdrop);
+  const muted = fleet.darkMode ? "#9b9b9e" : "#5f5a52";
+
   return (
     <Screen title={job.restaurant} subtitle={job.cuisine}>
-      <ListCard>
-        <View style={styles.pad}>
-          <View style={styles.head}>
-            <RestaurantTile name={job.restaurant} colors={job.colors} size={52} />
-            <View style={styles.flex}>
-              <Figure variant="heading">{money(job.payout)}</Figure>
-              <T variant="caption" muted>
-                payout · order {money(job.orderTotal)}
-              </T>
-            </View>
-            <StatusBadge status={job.status} />
-          </View>
+      {/* Receipt header — the payout is the figure, the status is a dot
+          and a word, not a badge. */}
+      <View style={styles.head}>
+        <RestaurantTile name={job.restaurant} colors={job.colors} size={56} />
+        <View style={styles.flex}>
+          <Figure variant="heading">{money(job.payout)}</Figure>
+          <T variant="caption" muted>
+            payout · order {money(job.orderTotal)}
+          </T>
         </View>
-        <RowSeparator />
-        <SettingRow title="Picked up" description={job.pickupAddress}>
-          <Figure variant="body">{job.pickupTime ?? "—"}</Figure>
-        </SettingRow>
-        <RowSeparator />
-        <SettingRow
-          title="Delivered"
-          description={`${job.dropoffAddress} (${job.customerName})`}
-        >
-          <Figure variant="body">{job.deliveredTime ?? "—"}</Figure>
-        </SettingRow>
-        <RowSeparator />
-        <SettingRow title="Distance">
-          <Figure variant="body">{job.distanceKm.toFixed(1)} km</Figure>
-        </SettingRow>
-      </ListCard>
+        <StatusText status={job.status} />
+      </View>
 
+      {/* Timeline — the job as a ruled list, times as mono figures. */}
+      <View>
+        <SectionTitle>Timeline</SectionTitle>
+        <Ruled>
+          <SettingRow title="Picked up" description={job.pickupAddress}>
+            <Figure variant="body">{job.pickupTime ?? "—"}</Figure>
+          </SettingRow>
+          <SettingRow
+            title="Delivered"
+            description={`${job.dropoffAddress} (${job.customerName})`}
+          >
+            <Figure variant="body">{job.deliveredTime ?? "—"}</Figure>
+          </SettingRow>
+          <SettingRow title="Distance">
+            <Figure variant="body">{job.distanceKm.toFixed(1)} km</Figure>
+          </SettingRow>
+        </Ruled>
+      </View>
+
+      {/* Order — the items, and the customer note as its own block. */}
       <View>
         <SectionTitle>Order</SectionTitle>
-        <ListCard>
-          <View style={styles.pad}>
-            <T variant="body">{job.items}</T>
-            {job.note ? (
-              <T variant="caption" muted style={styles.note}>
-                Note: {job.note}
+        <T variant="body">{job.items}</T>
+        {job.note ? (
+          <View style={[styles.noteBlock, { backgroundColor: chrome.fill }]}>
+            <HugeiconsIcon icon={Message02Icon} size={16} color={muted} />
+            <View style={styles.flex}>
+              <T variant="caption" muted>
+                Customer note
               </T>
-            ) : null}
+              <T variant="body" style={styles.note}>
+                {job.note}
+              </T>
+            </View>
           </View>
-        </ListCard>
+        ) : null}
       </View>
 
       <Button
@@ -103,8 +113,14 @@ export default function JobDetailScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  pad: { padding: 16 },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  note: { marginTop: 6 },
-  backButton: { marginTop: 14 },
+  noteBlock: {
+    flexDirection: "row",
+    gap: 12,
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 12,
+  },
+  note: { marginTop: 2 },
+  backButton: { marginTop: 16 },
 });
