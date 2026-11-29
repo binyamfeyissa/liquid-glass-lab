@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Avatar, Card, Select, Switch } from "glacia-native";
+import { Avatar, Select, Switch } from "glacia-native";
 
 import { QUALITY_OPTIONS, formatLongDuration } from "../data";
 import { useTunes } from "../state";
@@ -9,6 +9,7 @@ import {
   Figure,
   ListCard,
   RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
@@ -24,43 +25,37 @@ export default function ProfileScreen() {
 
   return (
     <Screen belowTabBar title="Profile" subtitle="Your listening, your settings">
-      {/* Listener card */}
-      <Card isDark={darkMode} padding={20}>
-        <View style={styles.header}>
-          <Avatar name={tunes.userName} size="lg" isDark={darkMode} source={tunes.userImage} />
-          <View style={styles.flex}>
-            <T variant="heading">{tunes.userName}</T>
-            <T variant="caption" muted style={styles.sub}>
-              Listener since 2024
-            </T>
-          </View>
+      {/* Listener — open identity row, no card. */}
+      <View style={styles.header}>
+        <Avatar name={tunes.userName} size="lg" isDark={darkMode} source={tunes.userImage} />
+        <View style={styles.flex}>
+          <T variant="heading">{tunes.userName}</T>
+          <T variant="caption" muted style={styles.sub}>
+            Listener since 2024
+          </T>
         </View>
-      </Card>
+      </View>
 
       {/* Listening — all computed live from the play history in the store,
           read as one statement: label left, mono figure right. */}
       <View>
         <SectionTitle>Your listening</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow title="Minutes listened">
             <Figure variant="body">{minutesListened}</Figure>
           </SettingRow>
-          <RowSeparator />
           <SettingRow title="Tracks played">
             <Figure variant="body">{tracksPlayed}</Figure>
           </SettingRow>
-          <RowSeparator />
           <SettingRow title="Liked songs">
             <Figure variant="body">{tunes.likedIds.length}</Figure>
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Top genre"
             description="Weighted by the time you actually listened"
           >
             <T variant="body">{tunes.topGenre ?? "—"}</T>
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Time in Waveform"
             description="Across every session in your history"
@@ -69,7 +64,7 @@ export default function ProfileScreen() {
               {formatLongDuration(tunes.totalListenedSeconds)}
             </Figure>
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Downloads */}

@@ -1,14 +1,28 @@
 import React, { useMemo, useState } from "react";
-import { View } from "react-native";
-import { Chip, Input } from "glacia-native";
-
-import { GENRES, TRACKS, artistOf } from "../data";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { colors, Chip, Input } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
+import { ARTISTS, GENRES, TRACKS, artistOf } from "../data";
 import { useTunes } from "../state";
-import { ListCard, Screen, SectionTitle, T, TrackRow } from "../ui";
-import { StyleSheet } from "react-native";
+import {
+  Artwork,
+  EmptyState,
+  Figure,
+  Ruled,
+  Screen,
+  SectionTitle,
+  Serif,
+  T,
+  TrackRow,
+  pressedColor,
+} from "../ui";
 
 export default function SearchScreen() {
   const tunes = useTunes();
+  const router = useRouter();
   const { darkMode } = tunes;
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("All");
@@ -30,6 +44,29 @@ export default function SearchScreen() {
 
   const resultIds = results.map((t) => t.id);
   const searching = query.trim().length > 0;
+  const q = query.trim().toLowerCase();
+
+  // Result types, from the same query — artists and albums first, then tracks.
+  const artistResults = searching
+    ? ARTISTS.filter((a) => a.name.toLowerCase().includes(q))
+    : [];
+  const albumResults = useMemo(() => {
+    if (!searching) return [];
+    const seen = new Map<string, (typeof TRACKS)[number]>();
+    for (const track of TRACKS) {
+      if (
+        track.album.toLowerCase().includes(q) &&
+        !seen.has(track.album)
+      ) {
+        seen.set(track.album, track);
+      }
+    }
+    return [...seen.values()];
+  }, [searching, q]);
+  const albumTrackIds = (album: string) =>
+    TRACKS.filter((t) => t.album === album).map((t) => t.id);
+  const nothingFound =
+    searching && artistResults.length === 0 && albumResults.length === 0 && results.length === 0;
 
   return (
     <Screen belowTabBar title="Search" subtitle="Every track in the Waveform catalogue">
@@ -41,6 +78,13 @@ export default function SearchScreen() {
         returnKeyType="search"
         onSubmitEditing={() => tunes.recordSearch(query)}
         isDark={darkMode}
+        prefix={
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={18}
+            color={darkMode ? colors.dark.muted : colors.light.muted}
+          />
+        }
       />
 
       {/* Recent searches — recorded when a search is submitted. */}
@@ -78,51 +122,134 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      <View>
-        <SectionTitle>
-          {searching || genre !== "All"
-            ? `${results.length} result${results.length === 1 ? "" : "s"}`
-            : "Browse all"}
-        </SectionTitle>
-        {results.length === 0 ? (
-          <ListCard>
-            <View style={styles.empty}>
-              <T variant="body">Nothing matches that search</T>
-              <T variant="caption" muted style={styles.emptyHint}>
-                Try an artist like Nova Reyes, or clear the genre filter
-              </T>
+      {nothingFound ? (
+        <EmptyState
+          title="Nothing matches that search"
+          hint="Try an artist like Nova Reyes, or clear the genre filter"
+        />
+      ) : (
+        <>
+          {artistResults.length > 0 ? (
+            <View>
+              <SectionTitle>Artists</SectionTitle>
+              <Ruled>
+                {artistResults.map((artist) => (
+                  <Pressable
+                    key={artist.id}
+                    onPress={() => router.push(`/templates/tunes/artist/${artist.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open artist ${artist.name}`}
+                    style={({ pressed }) => [
+                      styles.resultRow,
+                      pressed && { backgroundColor: pressedColor(darkMode) },
+                    ]}
+                  >
+                    <Artwork
+                      title={artist.name}
+                      colors={artist.colors}
+                      size={48}
+                      radius={24}
+                      image={artist.image}
+                    />
+                    <View style={styles.flex}>
+                      <Serif variant="body" numberOfLines={1}>
+                        {artist.name}
+                      </Serif>
+                      <T variant="caption" muted style={styles.sub}>
+                        Artist · {artist.listeners} monthly listeners
+                      </T>
+                    </View>
+                    <HugeiconsIcon
+                      icon={ChevronRightIcon}
+                      size={18}
+                      color={darkMode ? colors.dark.muted : colors.light.muted}
+                    />
+                  </Pressable>
+                ))}
+              </Ruled>
             </View>
-          </ListCard>
-        ) : (
-          <ListCard>
-            {results.map((track, i) => (
-              <View key={track.id}>
-                {i > 0 ? <View style={styles.rowGap} /> : null}
-                <TrackRow track={track} contextIds={resultIds} showPlays />
-              </View>
-            ))}
-          </ListCard>
-        )}
-      </View>
+          ) : null}
+
+          {albumResults.length > 0 ? (
+            <View>
+              <SectionTitle>Albums</SectionTitle>
+              <Ruled>
+                {albumResults.map((track) => {
+                  const ids = albumTrackIds(track.album);
+                  return (
+                    <Pressable
+                      key={track.album}
+                      onPress={() => tunes.playTrack(track.id, ids)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Play album ${track.album}`}
+                      style={({ pressed }) => [
+                        styles.resultRow,
+                        pressed && { backgroundColor: pressedColor(darkMode) },
+                      ]}
+                    >
+                      <Artwork
+                        title={track.album}
+                        colors={track.colors}
+                        size={48}
+                        image={track.image}
+                      />
+                      <View style={styles.flex}>
+                        <Serif variant="body" numberOfLines={1}>
+                          {track.album}
+                        </Serif>
+                        <T variant="caption" muted style={styles.sub}>
+                          Album · {artistOf(track).name} · {track.year}
+                        </T>
+                      </View>
+                      <Figure variant="caption" muted>
+                        {ids.length} tracks
+                      </Figure>
+                    </Pressable>
+                  );
+                })}
+              </Ruled>
+            </View>
+          ) : null}
+
+          <View>
+            <SectionTitle>
+              {searching || genre !== "All"
+                ? `${results.length} result${results.length === 1 ? "" : "s"}`
+                : "Browse all"}
+            </SectionTitle>
+            {results.length === 0 ? (
+              <EmptyState
+                title="No tracks in this genre"
+                hint="Try another genre, or clear the filter"
+              />
+            ) : (
+              <Ruled>
+                {results.map((track) => (
+                  <TrackRow key={track.id} track={track} contextIds={resultIds} showPlays />
+                ))}
+              </Ruled>
+            )}
+          </View>
+        </>
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  sub: { marginTop: 4 },
   chipWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
   },
-  empty: {
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    gap: 4,
-  },
-  emptyHint: {
-    marginTop: 4,
-  },
-  rowGap: {
-    height: 2,
+  resultRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    gap: 12,
+    borderRadius: 12,
   },
 });

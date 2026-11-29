@@ -13,7 +13,7 @@ import { artistOf, trackById } from "./data";
 import { useTunes } from "./state";
 import {
   Artwork,
-  ListCard,
+  Ruled,
   Serif,
   T,
   accentColor,
@@ -71,13 +71,13 @@ export default function AddToPlaylistScreen() {
         {track.title} · {artistOf(track).name}
       </T>
 
-      <ListCard style={styles.block}>
-        {tunes.playlists.map((playlist, i) => {
-          const included = playlist.trackIds.includes(track.id);
-          return (
-            <View key={playlist.id}>
-              {i > 0 ? <View style={styles.rowGap} /> : null}
+      <View style={styles.block}>
+        <Ruled>
+          {tunes.playlists.map((playlist) => {
+            const included = playlist.trackIds.includes(track.id);
+            return (
               <Pressable
+                key={playlist.id}
                 onPress={() =>
                   included
                     ? tunes.removeFromPlaylist(playlist.id, track.id)
@@ -109,15 +109,17 @@ export default function AddToPlaylistScreen() {
                   <HugeiconsIcon icon={Add01Icon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />
                 )}
               </Pressable>
-            </View>
-          );
-        })}
-      </ListCard>
+            );
+          })}
+        </Ruled>
+      </View>
 
       <Button
         accessibilityLabel="Done"
         onPress={() => router.back()}
         isDark={darkMode}
+        variant="filled"
+        tint={accent}
         style={styles.doneButton}
       >
         Done
@@ -140,11 +142,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
     gap: 12,
     borderRadius: 12,
   },
-  rowGap: { height: 2 },
   flex: { flex: 1 },
   doneButton: { marginTop: 24 },
   emptyWrap: {

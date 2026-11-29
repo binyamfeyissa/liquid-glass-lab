@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   colors,
-  Button, Card, Input
+  Button, Input
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
@@ -12,7 +12,9 @@ import { LIKED_SONGS_IMAGE, formatLongDuration, trackById } from "../data";
 import { LIKED_PLAYLIST_ID, useTunes } from "../state";
 import {
   Artwork,
-  ListCard,
+  Panel,
+  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   Serif,
@@ -63,68 +65,68 @@ export default function LibraryScreen() {
   return (
     <Screen belowTabBar title="Your Library" subtitle="Playlists, liked songs and your own mixes">
       {/* Liked Songs — the automatic playlist fed by every heart. */}
-      <Card
-        isDark={darkMode}
-        padding={16}
+      <Pressable
         onPress={() => openPlaylist(LIKED_PLAYLIST_ID)}
+        accessibilityRole="button"
         accessibilityLabel="Open Liked Songs"
+        style={({ pressed }) => [
+          styles.likedRow,
+          pressed && { backgroundColor: pressedColor(darkMode) },
+        ]}
       >
-        <View style={styles.likedRow}>
-          <Artwork title="Liked Songs" colors={["#db2777", "#7c3aed"]} size={56} image={LIKED_SONGS_IMAGE} />
-          <View style={styles.flex}>
-            <Serif variant="heading">Liked Songs</Serif>
-            <T variant="caption" muted style={styles.sub}>
-              {tunes.likedIds.length} tracks ·{" "}
-              {formatLongDuration(totalDuration(tunes.likedIds))}
-            </T>
-          </View>
-          <HugeiconsIcon icon={FavouriteIcon} size={20} color={accent} fill={accent} />
+        <Artwork title="Liked Songs" colors={["#db2777", "#7c3aed"]} size={64} image={LIKED_SONGS_IMAGE} />
+        <View style={styles.flex}>
+          <Serif variant="heading">Liked Songs</Serif>
+          <T variant="caption" muted style={styles.sub}>
+            {tunes.likedIds.length} tracks ·{" "}
+            {formatLongDuration(totalDuration(tunes.likedIds))}
+          </T>
         </View>
-      </Card>
+        <HugeiconsIcon icon={FavouriteIcon} size={20} color={accent} fill={accent} />
+      </Pressable>
+      <RowSeparator />
 
       {/* All playlists */}
       <View>
         <SectionTitle>Playlists</SectionTitle>
-        <ListCard>
-          {tunes.playlists.map((playlist, i) => (
-            <View key={playlist.id}>
-              {i > 0 ? <View style={styles.rowGap} /> : null}
-              <Pressable
-                onPress={() => openPlaylist(playlist.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`Open playlist ${playlist.name}`}
-                style={({ pressed }) => [
-                  styles.playlistRow,
-                  pressed && { backgroundColor: pressedColor(darkMode) },
-                ]}
-              >
-                <Artwork
-                  title={playlist.name}
-                  colors={playlist.colors}
-                  size={48}
-                  image={playlist.image}
-                />
-                <View style={styles.flex}>
-                  <Serif variant="body" numberOfLines={1}>
-                    {playlist.name}
-                  </Serif>
-                  <T variant="caption" muted style={styles.sub}>
-                    {playlist.trackIds.length} tracks ·{" "}
-                    {formatLongDuration(totalDuration(playlist.trackIds))}
-                    {playlist.userCreated ? " · Yours" : ""}
-                  </T>
-                </View>
-                <HugeiconsIcon icon={ChevronRightIcon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />
-              </Pressable>
-            </View>
+        <Ruled>
+          {tunes.playlists.map((playlist) => (
+            <Pressable
+              key={playlist.id}
+              onPress={() => openPlaylist(playlist.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Open playlist ${playlist.name}`}
+              style={({ pressed }) => [
+                styles.playlistRow,
+                pressed && { backgroundColor: pressedColor(darkMode) },
+              ]}
+            >
+              <Artwork
+                title={playlist.name}
+                colors={playlist.colors}
+                size={48}
+                image={playlist.image}
+              />
+              <View style={styles.flex}>
+                <Serif variant="body" numberOfLines={1}>
+                  {playlist.name}
+                </Serif>
+                <T variant="caption" muted style={styles.sub}>
+                  {playlist.trackIds.length} tracks ·{" "}
+                  {formatLongDuration(totalDuration(playlist.trackIds))}
+                  {playlist.userCreated ? " · Yours" : ""}
+                </T>
+              </View>
+              <HugeiconsIcon icon={ChevronRightIcon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />
+            </Pressable>
           ))}
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Create a playlist */}
       <View>
         <SectionTitle>New playlist</SectionTitle>
-        <ListCard>
+        <Panel>
           <View style={styles.createBox}>
             <Input
               value={newName}
@@ -149,11 +151,13 @@ export default function LibraryScreen() {
               accessibilityLabel="Create playlist"
               onPress={createPlaylist}
               isDark={darkMode}
+              variant="filled"
+              tint={accent}
             >
               Create playlist
             </Button>
           </View>
-        </ListCard>
+        </Panel>
       </View>
     </Screen>
   );
@@ -166,18 +170,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    borderRadius: 12,
   },
   playlistRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
     gap: 12,
     borderRadius: 12,
   },
-  rowGap: { height: 2 },
   createBox: {
-    padding: 16,
     gap: 8,
   },
 });

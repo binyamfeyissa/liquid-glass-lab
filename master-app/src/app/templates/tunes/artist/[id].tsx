@@ -1,22 +1,23 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  colors,
-  Avatar, Button, Card, IconButton
+  Avatar, Button, IconButton, colors
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
+import PlayIcon from "@hugeicons/core-free-icons/PlayIcon";
 import { TRACKS, artistById } from "../data";
 import { useTunes } from "../state";
 import {
   Artwork,
   Figure,
-  ListCard,
+  Ruled,
   SectionTitle,
   Serif,
   T,
   TrackRow,
+  accentColor,
 } from "../ui";
 
 /**
@@ -27,7 +28,8 @@ import {
 export default function ArtistScreen() {
   const tunes = useTunes();
   const router = useRouter();
-  const { darkMode } = tunes;
+  const { darkMode, backdrop } = tunes;
+  const accent = accentColor(backdrop);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const artist = id ? artistById(id) : null;
@@ -78,19 +80,25 @@ export default function ArtistScreen() {
         />
       </View>
 
-      {/* Artist header */}
-      <Card isDark={darkMode} padding={20}>
-        <View style={styles.artistHead}>
-          <Avatar name={artist.name} size="lg" isDark={darkMode} source={artist.image} />
-          <View style={styles.flex}>
-            <Serif variant="title">{artist.name}</Serif>
-            <View style={styles.listeners}>
-              <Figure variant="caption">{artist.listeners}</Figure>
-              <T variant="caption" muted>
-                monthly listeners
-              </T>
-            </View>
-          </View>
+      {/* Artist header — open: circular portrait, name, listeners, bio. */}
+      <View style={styles.artistHead}>
+        {artist.image ? (
+          <Image
+            source={artist.image}
+            resizeMode="cover"
+            style={styles.portrait}
+          />
+        ) : (
+          <Avatar name={artist.name} size="lg" isDark={darkMode} />
+        )}
+        <Serif variant="title" style={styles.artistName}>
+          {artist.name}
+        </Serif>
+        <View style={styles.listeners}>
+          <Figure variant="caption">{artist.listeners}</Figure>
+          <T variant="caption" muted>
+            monthly listeners
+          </T>
         </View>
         <T variant="body" muted style={styles.bio}>
           {artist.bio}
@@ -100,46 +108,44 @@ export default function ArtistScreen() {
           onPress={() => tunes.playTrack(trackIds[0], trackIds)}
           isDark={darkMode}
           variant="filled"
+          tint={accent}
+          icon={<HugeiconsIcon icon={PlayIcon} size={18} color="#ffffff" />}
           style={styles.playTop}
         >
           Play top tracks
         </Button>
-      </Card>
+      </View>
 
       {/* Top tracks */}
       <View style={styles.block}>
         <SectionTitle>Top tracks</SectionTitle>
-        <ListCard>
-          {artistTracks.map((track, i) => (
-            <View key={track.id}>
-              {i > 0 ? <View style={styles.rowGap} /> : null}
-              <TrackRow track={track} contextIds={trackIds} showPlays />
-            </View>
+        <Ruled>
+          {artistTracks.map((track) => (
+            <TrackRow key={track.id} track={track} contextIds={trackIds} showPlays />
           ))}
-        </ListCard>
+        </Ruled>
       </View>
 
-      {/* Albums */}
+      {/* Albums — open tiles, no cards. */}
       <View style={styles.block}>
         <SectionTitle>Albums</SectionTitle>
         <View style={styles.albumGrid}>
           {albums.map((album) => (
-            <Card
+            <Pressable
               key={album.name}
-              isDark={darkMode}
-              padding={16}
-              style={styles.albumCard}
               onPress={() => tunes.playTrack(album.firstTrackId, trackIds)}
+              accessibilityRole="button"
               accessibilityLabel={`Play ${album.name} by ${artist.name}`}
+              style={styles.albumTile}
             >
-              <Artwork title={album.name} colors={album.colors} size={64} image={album.image} />
+              <Artwork title={album.name} colors={album.colors} size={164} radius={16} image={album.image} />
               <Serif variant="body" numberOfLines={1} style={styles.albumTitle}>
                 {album.name}
               </Serif>
               <T variant="caption" muted>
                 {album.year} · {album.count} tracks
               </T>
-            </Card>
+            </Pressable>
           ))}
         </View>
       </View>
@@ -163,25 +169,32 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   artistHead: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 4,
   },
-  bio: { marginTop: 16, lineHeight: 20 },
-  playTop: { marginTop: 16 },
+  portrait: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    marginBottom: 12,
+  },
+  artistName: {
+    textAlign: "center",
+  },
+  bio: { marginTop: 12, lineHeight: 20, textAlign: "center" },
+  playTop: { marginTop: 16, alignSelf: "stretch" },
   block: { marginTop: 24 },
   albumGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 12,
   },
-  albumCard: {
+  albumTile: {
     width: "48%",
     flexGrow: 1,
     gap: 4,
   },
   albumTitle: { marginTop: 8 },
-  rowGap: { height: 2 },
   emptyWrap: {
     flex: 1,
     alignItems: "center",

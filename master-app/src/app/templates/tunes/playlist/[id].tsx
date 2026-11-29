@@ -11,7 +11,16 @@ import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import { formatLongDuration, trackById } from "../data";
 import { LIKED_SONGS_IMAGE } from "../data";
 import { LIKED_PLAYLIST_ID, useTunes, type Playlist } from "../state";
-import { Artwork, Figure, ListCard, Serif, T, TrackRow } from "../ui";
+import {
+  Artwork,
+  EmptyState,
+  Figure,
+  Ruled,
+  Serif,
+  T,
+  TrackRow,
+  accentColor,
+} from "../ui";
 
 /**
  * Playlist detail. The reserved "liked" id renders the automatic Liked
@@ -22,7 +31,8 @@ import { Artwork, Figure, ListCard, Serif, T, TrackRow } from "../ui";
 export default function PlaylistScreen() {
   const tunes = useTunes();
   const router = useRouter();
-  const { darkMode } = tunes;
+  const { darkMode, backdrop } = tunes;
+  const accent = accentColor(backdrop);
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const isLiked = id === LIKED_PLAYLIST_ID;
@@ -77,7 +87,7 @@ export default function PlaylistScreen() {
       </View>
 
       <View style={styles.hero}>
-        <Artwork title={playlist.name} colors={playlist.colors} size={150} radius={20} image={playlist.image} />
+        <Artwork title={playlist.name} colors={playlist.colors} size={200} radius={20} image={playlist.image} />
         <Serif variant="title" style={styles.heroTitle}>
           {playlist.name}
         </Serif>
@@ -95,6 +105,7 @@ export default function PlaylistScreen() {
           onPress={() => tunes.playTrack(tracks[0].id, playlist.trackIds)}
           isDark={darkMode}
           variant="filled"
+          tint={accent}
           style={styles.playAll}
         >
           Play all
@@ -102,22 +113,21 @@ export default function PlaylistScreen() {
       ) : null}
 
       {tracks.length === 0 ? (
-        <ListCard style={styles.block}>
-          <View style={styles.note}>
-            <T variant="body">No tracks yet</T>
-            <T variant="caption" muted style={styles.noteSub}>
-              {isLiked
+        <View style={styles.block}>
+          <EmptyState
+            title="No tracks yet"
+            hint={
+              isLiked
                 ? "Like a track and it will land here"
-                : "Add tracks from the player with Add to playlist"}
-            </T>
-          </View>
-        </ListCard>
+                : "Add tracks from the player with Add to playlist"
+            }
+          />
+        </View>
       ) : (
-        <ListCard style={styles.block}>
-          {tracks.map((track, i) => (
-            <View key={track.id}>
-              {i > 0 ? <View style={styles.rowGap} /> : null}
-              <View style={styles.trackLine}>
+        <View style={styles.block}>
+          <Ruled>
+            {tracks.map((track) => (
+              <View key={track.id} style={styles.trackLine}>
                 <View style={styles.flex}>
                   <TrackRow track={track} contextIds={playlist.trackIds} />
                 </View>
@@ -134,9 +144,9 @@ export default function PlaylistScreen() {
                   }
                 />
               </View>
-            </View>
-          ))}
-        </ListCard>
+            ))}
+          </Ruled>
+        </View>
       )}
     </ScrollView>
   );
@@ -158,19 +168,12 @@ const styles = StyleSheet.create({
   heroSub: { textAlign: "center" },
   playAll: { marginTop: 24 },
   block: { marginTop: 24 },
-  note: {
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    gap: 4,
-  },
-  noteSub: { marginTop: 4 },
   trackLine: {
     flexDirection: "row",
     alignItems: "center",
-    paddingRight: 12,
+    paddingRight: 4,
   },
   flex: { flex: 1 },
-  rowGap: { height: 2 },
   emptyWrap: {
     flex: 1,
     alignItems: "center",

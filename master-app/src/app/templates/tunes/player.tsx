@@ -6,6 +6,8 @@ import {
   Button, IconButton, Slider
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import ChevronDownIcon from "@hugeicons/core-free-icons/ChevronDownIcon";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
 import ListIcon from "@hugeicons/core-free-icons/ListIcon";
 import PauseIcon from "@hugeicons/core-free-icons/PauseIcon";
@@ -67,7 +69,7 @@ export default function PlayerScreen() {
           accessibilityLabel="Back"
           onPress={() => router.back()}
           isDark={darkMode}
-          icon={<T variant="heading">⌄</T>}
+          icon={<HugeiconsIcon icon={ChevronDownIcon} size={20} color={darkMode ? colors.dark.foreground : colors.light.foreground} />}
         />
         <View style={styles.headerText}>
           <T variant="caption" muted>
@@ -85,9 +87,9 @@ export default function PlayerScreen() {
         />
       </View>
 
-      {/* The album's flat plate, set large */}
+      {/* The album's flat plate, set large — the visual centrepiece. */}
       <View style={styles.artWrap}>
-        <Artwork title={track.title} colors={track.colors} size={280} radius={20} image={track.image} />
+        <Artwork title={track.title} colors={track.colors} size={320} radius={16} image={track.image} />
       </View>
 
       {/* Title + artist + like */}
@@ -170,6 +172,7 @@ export default function PlayerScreen() {
           shape="circle"
           size="lg"
           variant="filled"
+          tint={accent}
           style={styles.playButton}
         >
           {tunes.isPlaying ? (
@@ -214,15 +217,6 @@ export default function PlayerScreen() {
           }
         />
       </View>
-      <T variant="caption" muted style={styles.modeNote}>
-        {tunes.shuffle ? "Shuffle on" : "Shuffle off"} ·{" "}
-        {tunes.repeat === "off"
-          ? "Repeat off"
-          : tunes.repeat === "all"
-            ? "Repeat all"
-            : "Repeat one"}
-      </T>
-
       {/* Add to playlist + queue */}
       <View style={styles.actions}>
         <Button
@@ -250,12 +244,16 @@ export default function PlayerScreen() {
           accessibilityLabel={`Play next: ${upNext.title}`}
           style={styles.upNext}
         >
-          <T variant="caption" muted>
-            Up next
-          </T>
-          <T variant="body" numberOfLines={1}>
-            {upNext.title} · {artistOf(upNext).name}
-          </T>
+          <Artwork title={upNext.title} colors={upNext.colors} size={44} image={upNext.image} />
+          <View style={styles.flex}>
+            <T variant="caption" muted>
+              Up next
+            </T>
+            <T variant="body" numberOfLines={1}>
+              {upNext.title} · {artistOf(upNext).name}
+            </T>
+          </View>
+          <HugeiconsIcon icon={ChevronRightIcon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />
         </Pressable>
       ) : null}
     </ScrollView>
@@ -317,10 +315,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
   },
-  modeNote: {
-    textAlign: "center",
-    marginTop: 12,
-  },
   actions: {
     flexDirection: "row",
     justifyContent: "center",
@@ -329,7 +323,8 @@ const styles = StyleSheet.create({
   },
   upNext: {
     marginTop: 24,
+    flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 12,
   },
 });
