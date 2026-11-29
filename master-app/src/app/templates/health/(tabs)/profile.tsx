@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import {
+  Alert,
   Avatar,
   Button,
   Card,
@@ -9,14 +10,19 @@ import {
   Select,
   Stepper,
   Switch,
+  colors,
 } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import InformationCircleIcon from "@hugeicons/core-free-icons/InformationCircleIcon";
 
 import { useHealth } from "../state";
 import { USER_IMAGE } from "../data";
 import {
+  accentColor,
   BackdropControl,
   chromeColors,
   Field,
+  FIELD_PAD,
   Figure,
   ListCard,
   NavRow,
@@ -86,7 +92,7 @@ export default function ProfileScreen() {
       <View>
         <SectionTitle>Details</SectionTitle>
         <ListCard>
-          <Field label="Name">
+          <Field label="Name" isDark={app.darkMode} style={FIELD_PAD}>
             <Input
               value={nameDraft}
               onChangeText={(t) => {
@@ -98,7 +104,7 @@ export default function ProfileScreen() {
               isDark={app.darkMode}
             />
           </Field>
-          <Field label="Height (cm)">
+          <Field label="Height (cm)" isDark={app.darkMode} style={FIELD_PAD}>
             <Input
               value={heightDraft}
               onChangeText={(t) => {
@@ -126,6 +132,7 @@ export default function ProfileScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Save profile"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={saveProfile}
             >
               Save details
@@ -153,7 +160,7 @@ export default function ProfileScreen() {
       <View>
         <SectionTitle>Daily goals</SectionTitle>
         <ListCard>
-          <Field label="Steps goal">
+          <Field label="Steps goal" isDark={app.darkMode} style={FIELD_PAD}>
             <Select
               value={String(app.goals.steps)}
               onValueChange={(v) =>
@@ -182,7 +189,7 @@ export default function ProfileScreen() {
             />
           </View>
           <RowSeparator />
-          <Field label="Sleep goal">
+          <Field label="Sleep goal" isDark={app.darkMode} style={FIELD_PAD}>
             <Select
               value={String(app.goals.sleep)}
               onValueChange={(v) =>
@@ -298,15 +305,19 @@ export default function ProfileScreen() {
       </View>
 
       {/* Sample-data note */}
-      <Card isDark={app.darkMode} padding={20}>
-        <T variant="body">Sample data</T>
-        <T variant="caption" muted style={styles.bmiNote}>
-          Vitalis is a template demo. Every number in this app is sample data
-          typed in by hand on the Log screen — nothing is read from your
-          device, its sensors or any health service, and nothing leaves the
-          app. Entries live in memory only and reset when the app restarts.
-        </T>
-      </Card>
+      <Alert
+        title="Sample data"
+        description="Vitalis is a template demo. Every number in this app is sample data typed in by hand on the Log screen — nothing is read from your device, its sensors or any health service, and nothing leaves the app. Entries live in memory only and reset when the app restarts."
+        icon={
+          <HugeiconsIcon
+            icon={InformationCircleIcon}
+            size={18}
+            color={colors[app.darkMode ? "dark" : "light"].muted}
+          />
+        }
+        tone="default"
+        isDark={app.darkMode}
+      />
     </Screen>
   );
 }

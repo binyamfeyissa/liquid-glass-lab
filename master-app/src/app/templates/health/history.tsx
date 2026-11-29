@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { colors, Avatar, Button } from "glacia-native";
+import { Avatar, Button, IconButton } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import { useHealth } from "./state";
@@ -12,7 +12,6 @@ import {
   type Entry,
 } from "./data";
 import {
-  chromeColors,
   Figure,
   ListCard,
   RowSeparator,
@@ -23,7 +22,6 @@ import {
 
 export default function HistoryScreen() {
   const app = useHealth();
-  const chrome = chromeColors(app.backdrop);
 
   const groups = useMemo(() => {
     const byDay = new Map<string, Entry[]>();
@@ -88,18 +86,18 @@ export default function HistoryScreen() {
                     <Figure variant="body">
                       {formatValue(entry.metric, entry.value)}
                     </Figure>
-                    <Pressable
+                    <IconButton
+                      icon={({ color, size }) => (
+                        <HugeiconsIcon
+                          icon={Cancel01Icon}
+                          size={size}
+                          color={color}
+                        />
+                      )}
                       onPress={() => app.deleteEntry(entry.id)}
-                      accessibilityRole="button"
                       accessibilityLabel={`Delete ${METRIC_META[entry.metric].label} entry`}
-                      style={({ pressed }) => [
-                        styles.deleteBtn,
-                        { borderColor: chrome.hairline },
-                        pressed && { backgroundColor: chrome.fill },
-                      ]}
-                    >
-                      <HugeiconsIcon icon={Cancel01Icon} size={16} color={colors[app.darkMode ? "dark" : "light"].muted} />
-                    </Pressable>
+                      isDark={app.darkMode}
+                    />
                   </View>
                 </React.Fragment>
               ))}
@@ -121,14 +119,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     gap: 12,
-  },
-  deleteBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   empty: {
     paddingHorizontal: 16,

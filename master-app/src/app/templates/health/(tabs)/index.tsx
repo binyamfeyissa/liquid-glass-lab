@@ -1,13 +1,17 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Card, Chip, Progress, Stepper, Switch } from "glacia-native";
+import { Avatar, Badge, Button, Chip, Progress, Stepper, Switch, colors } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import BodyWeightIcon from "@hugeicons/core-free-icons/BodyWeightIcon";
+import DropletIcon from "@hugeicons/core-free-icons/DropletIcon";
+import FootprintsIcon from "@hugeicons/core-free-icons/FootprintsIcon";
+import Moon02Icon from "@hugeicons/core-free-icons/Moon02Icon";
 
 import { useHealth } from "../state";
 import { MOOD_LABELS, USER_IMAGE, todayKey } from "../data";
 import {
   accentColor,
-  chromeColors,
   Figure,
   ListCard,
   RowSeparator,
@@ -21,49 +25,51 @@ function pct(value: number, goal: number): number {
   return Math.min(100, Math.round((value / goal) * 100));
 }
 
-function MetricCard({
+/** One metric as an open row: icon + label + figure/control, with a thin
+ *  goal-progress rule underneath. No card of its own — the rows share a
+ *  single list, so no metric competes with the hero above it. */
+function MetricRow({
+  icon,
   label,
-  headline,
   sub,
+  right,
   progress,
-  children,
 }: {
+  icon: React.ReactNode;
   label: string;
-  headline: string;
   sub: string;
-  progress: number;
-  children?: React.ReactNode;
+  right?: React.ReactNode;
+  progress?: number;
 }) {
   const app = useHealth();
   return (
-    // Padding 12, not 16: the half-width card's content is only ~133pt at
-    // padding 16, and the Water Stepper needs 132pt — it poked past the
-    // card's right edge. At 12 the content is ~141pt and the Stepper fits.
-    <Card isDark={app.darkMode} padding={12} style={styles.metricCard}>
-      <T variant="label" muted>
-        {label}
-      </T>
-      <Figure variant="title" style={styles.metricValue}>
-        {headline}
-      </Figure>
-      <T variant="caption" muted>
-        {sub}
-      </T>
-      <Progress
-        value={progress}
-        tint={accentColor(app.backdrop)}
-        accessibilityLabel={`${label} progress`}
-        isDark={app.darkMode}
-        style={styles.metricBar}
-      />
-      {children}
-    </Card>
+    <View style={styles.metricRow}>
+      <View style={styles.metricHead}>
+        <View style={styles.metricIcon}>{icon}</View>
+        <View style={styles.flex1}>
+          <T variant="body">{label}</T>
+          <T variant="caption" muted style={styles.metricSub}>
+            {sub}
+          </T>
+        </View>
+        {right}
+      </View>
+      {progress !== undefined ? (
+        <Progress
+          value={progress}
+          tint={accentColor(app.backdrop)}
+          accessibilityLabel={`${label} progress`}
+          isDark={app.darkMode}
+          style={styles.metricBar}
+        />
+      ) : null}
+    </View>
   );
 }
 
 export default function TodayScreen() {
   const app = useHealth();
-  const chrome = chromeColors(app.backdrop);
+  const muted = colors[app.darkMode ? "dark" : "light"].muted;
   const today = todayKey();
 
   const steps = app.dayTotal("steps", today);
@@ -90,6 +96,7 @@ export default function TodayScreen() {
           isDark={app.darkMode}
           accessibilityLabel="Open the log screen"
           variant="filled"
+          tint={accentColor(app.backdrop)}
           onPress={() => router.push("/templates/health/log")}
           style={styles.actionBtn}
         >
@@ -111,33 +118,47 @@ export default function TodayScreen() {
         </View>
       </View>
 
-      {/* Steps + water */}
-      <View style={styles.cardRow}>
-        <MetricCard
-          label="Steps"
-          headline={steps.toLocaleString("en-US")}
-          sub={`of ${app.goals.steps.toLocaleString("en-US")} goal`}
-          progress={pct(steps, app.goals.steps)}
-        >
-          <View style={styles.quickAdds}>
-            {[250, 500, 1000].map((n) => (
-              <Chip
-                key={n}
-                label={`+${n}`}
-                onPress={() => app.addEntry("steps", n)}
-                isDark={app.darkMode}
-              />
-            ))}
-          </View>
-        </MetricCard>
+      {/* Steps — the day's headline figure, open, not a card. */}
+      <View style={styles.hero}>
+        <View style={styles.heroLabel}>
+          <HugeiconsIcon icon={FootprintsIcon} size={20} color={muted} />
+          <T variant="label" muted>
+            Steps
+          </T>
+        </View>
+        <Figure variant="title" style={styles.heroFigure}>
+          {steps.toLocaleString("en-US")}
+        </Figure>
+        <T variant="caption" muted>
+          of {app.goals.steps.toLocaleString("en-US")} goal
+        </T>
+        <Progress
+          value={pct(steps, app.goals.steps)}
+          tint={accentColor(app.backdrop)}
+          accessibilityLabel="Steps progress"
+          isDark={app.darkMode}
+          style={styles.heroBar}
+        />
+        <View style={styles.quickAdds}>
+          {[250, 500, 1000].map((n) => (
+            <Chip
+              key={n}
+              label={`+${n}`}
+              onPress={() => app.addEntry("steps", n)}
+              isDark={app.darkMode}
+            />
+          ))}
+        </View>
+      </View>
 
-        <MetricCard
+      {/* The rest of today, as quiet rows in one list. */}
+      <ListCard>
+        <MetricRow
+          icon={<HugeiconsIcon icon={DropletIcon} size={20} color={muted} />}
           label="Water"
-          headline={`${water}`}
-          sub={`glasses · of ${app.goals.water} goal`}
+          sub={`${water} glasses · of ${app.goals.water} goal`}
           progress={pct(water, app.goals.water)}
-        >
-          <View style={styles.stepperRow}>
+          right={
             <Stepper
               value={water}
               min={0}
@@ -145,25 +166,28 @@ export default function TodayScreen() {
               accessibilityLabel="Glasses of water"
               isDark={app.darkMode}
             />
-          </View>
-        </MetricCard>
-      </View>
-
-      {/* Sleep + weight */}
-      <View style={styles.cardRow}>
-        <MetricCard
+          }
+        />
+        <RowSeparator />
+        <MetricRow
+          icon={<HugeiconsIcon icon={Moon02Icon} size={20} color={muted} />}
           label="Sleep"
-          headline={sleep !== undefined ? `${sleep} h` : "—"}
           sub={
             sleep !== undefined
               ? `last night · goal ${app.goals.sleep} h`
               : "not logged yet"
           }
           progress={pct(sleep ?? 0, app.goals.sleep)}
+          right={
+            <Figure variant="body">
+              {sleep !== undefined ? `${sleep} h` : "—"}
+            </Figure>
+          }
         />
-        <MetricCard
+        <RowSeparator />
+        <MetricRow
+          icon={<HugeiconsIcon icon={BodyWeightIcon} size={20} color={muted} />}
           label="Weight"
-          headline={weight !== undefined ? `${weight.toFixed(1)} kg` : "—"}
           sub={
             weightDelta !== undefined
               ? `${weightDelta <= 0 ? "−" : "+"}${Math.abs(weightDelta).toFixed(1)} kg · target ${app.goals.weight} kg`
@@ -174,26 +198,24 @@ export default function TodayScreen() {
               ? pct(Math.max(0, app.goals.weight + 5 - weight), 5)
               : 0
           }
+          right={
+            <Figure variant="body">
+              {weight !== undefined ? `${weight.toFixed(1)} kg` : "—"}
+            </Figure>
+          }
         />
-      </View>
-
-      {/* Mood */}
-      <View>
-        <SectionTitle>Mood</SectionTitle>
-        <ListCard>
-          <View style={styles.moodRow}>
-            <View style={styles.flex1}>
-              <T variant="body">
-                {mood !== undefined
-                  ? `Feeling ${MOOD_LABELS[mood].toLowerCase()} today`
-                  : "How are you feeling"}
-              </T>
-              <T variant="caption" muted style={styles.moodSub}>
-                {mood !== undefined
-                  ? "Logged for today — tap Log entry to change it"
-                  : "Not logged yet today"}
-              </T>
-            </View>
+        <RowSeparator />
+        <MetricRow
+          icon={
+            <View style={styles.moodIconSpacer} />
+          }
+          label="Mood"
+          sub={
+            mood !== undefined
+              ? `Feeling ${MOOD_LABELS[mood].toLowerCase()} today`
+              : "Not logged yet today"
+          }
+          right={
             <Button
               isDark={app.darkMode}
               accessibilityLabel="Log mood"
@@ -202,9 +224,9 @@ export default function TodayScreen() {
             >
               {mood !== undefined ? "Change" : "Log"}
             </Button>
-          </View>
-        </ListCard>
-      </View>
+          }
+        />
+      </ListCard>
 
       {/* Habits preview */}
       <View>
@@ -262,50 +284,46 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   actionBtn: { flex: 1 },
-  cardRow: {
+  hero: {
+    paddingHorizontal: 4,
+    gap: 4,
+  },
+  heroLabel: {
     flexDirection: "row",
-    gap: 12,
+    alignItems: "center",
+    gap: 8,
   },
-  metricCard: { flex: 1 },
-  metricValue: {
-    marginTop: 12,
-    marginBottom: 4,
+  heroFigure: {
+    fontSize: 44,
+    lineHeight: 48,
+    marginTop: 8,
   },
-  metricBar: { marginTop: 12 },
+  heroBar: { marginTop: 12 },
   quickAdds: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
     marginTop: 12,
   },
-  quickAdd: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    borderWidth: 1,
+  metricRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  stepperRow: {
+  metricHead: {
     flexDirection: "row",
-    gap: 8,
-    marginTop: 12,
+    alignItems: "center",
+    gap: 12,
   },
-  stepperBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
+  metricIcon: {
+    width: 20,
     alignItems: "center",
     justifyContent: "center",
   },
-  moodRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    gap: 12,
+  moodIconSpacer: {
+    width: 20,
   },
+  metricSub: { marginTop: 2 },
+  metricBar: { marginTop: 10 },
   moodSub: { marginTop: 2 },
   habitRow: {
     flexDirection: "row",

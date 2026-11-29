@@ -30,7 +30,7 @@ export default function TrendsScreen() {
   const metric = METRICS[metricIndex];
   const days = rangeIndex === 0 ? 7 : 14;
 
-  const { values, labels, average, best, goalDays, change } = useMemo(() => {
+  const { values, labels, average, best, goalDays, change, max, min } = useMemo(() => {
     const vals: number[] = [];
     const labs: string[] = [];
     for (let ago = days - 1; ago >= 0; ago--) {
@@ -63,6 +63,8 @@ export default function TrendsScreen() {
         goal > 0
           ? vals.filter((v) => v >= goal).length
           : 0,
+      max: present.length ? Math.max(...present) : 0,
+      min: present.length ? Math.min(...present) : 0,
       change:
         metric === "weight" &&
         vals.find((v) => v > 0) !== undefined &&
@@ -73,6 +75,16 @@ export default function TrendsScreen() {
   }, [app, metric, days]);
 
   const meta = METRIC_META[metric];
+
+  /** The scale, written out — the chart never asks the reader to guess
+   *  its range. Weight's floor is the lowest reading, not zero (see the
+   *  note under the chart); mood is a 1–5 scale, not a magnitude. */
+  const scaleLabel =
+    metric === "mood"
+      ? "Scale 1 – 5"
+      : metric === "weight"
+        ? `Scale ${formatValue(metric, min)} – ${formatValue(metric, max)}`
+        : `Scale 0 – ${formatValue(metric, max)}${metric === "steps" || metric === "water" ? ` ${meta.unit}` : ""}`;
 
   return (
     <Screen belowTabBar title="Trends" subtitle="From the entries in your log — sample data">
@@ -88,6 +100,7 @@ export default function TrendsScreen() {
         selectedIndex={rangeIndex}
         onChange={setRangeIndex}
         accessibilityLabel="Range"
+        height={32}
         isDark={app.darkMode}
       />
 
@@ -103,6 +116,7 @@ export default function TrendsScreen() {
           values={values}
           labels={labels}
           height={120}
+          axisLabel={scaleLabel}
           floor={
             metric === "weight"
               ? Math.min(...values.filter((v) => v > 0)) - 1

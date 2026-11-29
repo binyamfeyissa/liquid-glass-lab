@@ -6,8 +6,10 @@ import { Button, Input, SegmentedControl, Slider, Stepper } from "glacia-native"
 import { useHealth } from "./state";
 import { MOOD_LABELS, todayKey } from "./data";
 import {
+  accentColor,
   chromeColors,
   Field,
+  FIELD_PAD,
   ListCard,
   RowSeparator,
   Screen,
@@ -110,7 +112,12 @@ export default function LogScreen() {
       <View>
         <SectionTitle>Weight</SectionTitle>
         <ListCard>
-          <Field label="Weight (kg)">
+          <Field
+            label="Weight (kg)"
+            error={weightError || undefined}
+            isDark={app.darkMode}
+            style={FIELD_PAD}
+          >
             <Input
               value={weightText}
               onChangeText={(t) => {
@@ -127,11 +134,6 @@ export default function LogScreen() {
               isDark={app.darkMode}
             />
           </Field>
-          {weightError ? (
-            <T variant="caption" style={[styles.error, { color: chrome.neg }]}>
-              {weightError}
-            </T>
-          ) : null}
           {weightSaved ? (
             <T variant="caption" style={[styles.saved, { color: chrome.pos }]}>
               Saved to today's log
@@ -142,6 +144,7 @@ export default function LogScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Save weight"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={saveWeight}
             >
               Save weight
@@ -154,7 +157,12 @@ export default function LogScreen() {
       <View>
         <SectionTitle>Steps</SectionTitle>
         <ListCard>
-          <Field label="Steps to add">
+          <Field
+            label="Steps to add"
+            error={stepsError || undefined}
+            isDark={app.darkMode}
+            style={FIELD_PAD}
+          >
             <Input
               value={stepsText}
               onChangeText={(t) => {
@@ -167,11 +175,6 @@ export default function LogScreen() {
               isDark={app.darkMode}
             />
           </Field>
-          {stepsError ? (
-            <T variant="caption" style={[styles.error, { color: chrome.neg }]}>
-              {stepsError}
-            </T>
-          ) : null}
           {stepsSaved ? (
             <T variant="caption" style={[styles.saved, { color: chrome.pos }]}>
               Added — today's total is {app.dayTotal("steps", today).toLocaleString("en-US")}
@@ -182,6 +185,7 @@ export default function LogScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Add steps"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={saveSteps}
             >
               Add steps
@@ -223,6 +227,7 @@ export default function LogScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Add water"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={saveWater}
             >
               Add water
@@ -235,7 +240,11 @@ export default function LogScreen() {
       <View>
         <SectionTitle>Sleep</SectionTitle>
         <ListCard>
-          <Field label={`Last night: ${sleepHours} hours`}>
+          <Field
+            label={`Last night: ${sleepHours} hours`}
+            isDark={app.darkMode}
+            style={FIELD_PAD}
+          >
             <Slider
               value={sleepHours}
               min={0}
@@ -259,6 +268,7 @@ export default function LogScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Save sleep"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={saveSleep}
             >
               Save sleep
@@ -301,6 +311,7 @@ export default function LogScreen() {
               isDark={app.darkMode}
               accessibilityLabel="Save mood"
               variant="filled"
+              tint={accentColor(app.backdrop)}
               onPress={saveMood}
             >
               Save mood
@@ -325,10 +336,6 @@ export default function LogScreen() {
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
   backBtn: { alignSelf: "flex-start" },
-  error: {
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
   saved: {
     paddingHorizontal: 16,
     paddingBottom: 8,
