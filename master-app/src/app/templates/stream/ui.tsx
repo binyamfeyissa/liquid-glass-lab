@@ -6,13 +6,10 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 import { useRouter } from "expo-router";
 import {
-  Card,
   Progress,
   SegmentedControl,
   Separator,
@@ -165,25 +162,16 @@ export function Screen({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <T variant="label" muted style={styles.sectionTitle}>
+    <T variant="heading" style={styles.sectionTitle}>
       {children}
     </T>
   );
 }
 
-export function ListCard({
-  children,
-  style,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { darkMode } = useStream();
-  return (
-    <Card isDark={darkMode} padding={8} style={style}>
-      {children}
-    </Card>
-  );
+/** Ruled — an open hairline list: rows separated by hairlines, with no
+ *  glass card behind them. Callers put a RowSeparator between rows. */
+export function Ruled({ children }: { children: ReactNode }) {
+  return <View style={styles.ruled}>{children}</View>;
 }
 
 export function RowSeparator() {
@@ -280,14 +268,26 @@ export function Artwork({
 }
 
 /* ------------------------------------------------------------------ */
-/*  TitleCard — a poster card for the horizontal rails on Home.        */
+/*  TitleCard — a poster card for the rails on Home and the Browse    */
+/*  grid. Posters are 2:3; the Trending rail uses the wide 16:9 cut   */
+/*  so the collections do not all read as the same row of cards.      */
 /* ------------------------------------------------------------------ */
 
-export function TitleCard({ title, width = 118 }: { title: Title; width?: number }) {
+export function TitleCard({
+  title,
+  width = 118,
+  aspect = "poster",
+}: {
+  title: Title;
+  width?: number;
+  aspect?: "poster" | "wide";
+}) {
   const router = useRouter();
   const stream = useStream();
   const resume = stream.resumeForTitle(title);
   const started = stream.progressOf(resume.playableId) > 0 && !stream.isFinished(resume.playableId);
+  const height =
+    aspect === "wide" ? Math.round((width * 9) / 16) : Math.round(width * 1.4);
   return (
     <Pressable
       onPress={() => router.push(`/templates/stream/title/${title.id}`)}
@@ -295,7 +295,7 @@ export function TitleCard({ title, width = 118 }: { title: Title; width?: number
       accessibilityLabel={`Open ${title.name}`}
       style={({ pressed }) => [{ width }, pressed && { opacity: 0.75 }]}
     >
-      <Artwork name={title.name} colors={title.colors} width={width} height={Math.round(width * 1.4)} radius={16} image={title.image} />
+      <Artwork name={title.name} colors={title.colors} width={width} height={height} radius={16} image={title.image} />
       <T variant="body" numberOfLines={1} style={styles.cardName}>
         {title.name}
       </T>
@@ -400,8 +400,11 @@ const styles = StyleSheet.create({
     gap: 24,
   },
   sectionTitle: {
-    marginBottom: 8,
+    marginBottom: 12,
     marginLeft: 4,
+  },
+  ruled: {
+    gap: 0,
   },
   settingRow: {
     flexDirection: "row",

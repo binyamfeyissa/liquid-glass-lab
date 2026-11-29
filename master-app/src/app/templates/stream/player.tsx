@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import {
   colors,
@@ -41,6 +41,11 @@ export default function PlayerScreen() {
 
   const owner = playableId ? ownerOf(playableId) : null;
   const ref = playableId ? episodeRef(playableId) : null;
+  const { width: windowWidth } = useWindowDimensions();
+  // The poster fills the content width in a true 16:9 cut — the video
+  // is the screen, the controls sit on and under it.
+  const posterWidth = windowWidth - 48;
+  const posterHeight = Math.round((posterWidth * 9) / 16);
   const nextEp =
     owner && playableId && owner.kind === "series"
       ? nextEpisode(owner, playableId)
@@ -133,8 +138,8 @@ export default function PlayerScreen() {
         <Artwork
           name={owner.name}
           colors={owner.colors}
-          width={336}
-          height={210}
+          width={posterWidth}
+          height={posterHeight}
           radius={20}
           image={owner.image}
         />
@@ -146,6 +151,7 @@ export default function PlayerScreen() {
             shape="circle"
             size="lg"
             variant="filled"
+            tint={accentColor(stream.backdrop)}
             style={styles.bigPlay}
           >
             {stream.isPlaying ? (
@@ -239,6 +245,7 @@ export default function PlayerScreen() {
             <Button
               accessibilityLabel={`Play next episode: ${nextEp.title}`}
               variant="filled"
+              tint={accentColor(stream.backdrop)}
               isDark={darkMode}
               onPress={() => stream.playPlayable(nextEp.id)}
             >
@@ -275,6 +282,7 @@ export default function PlayerScreen() {
             <Button
               accessibilityLabel={`Back to ${owner.name}`}
               variant="filled"
+              tint={accentColor(stream.backdrop)}
               isDark={darkMode}
               onPress={() => router.replace(`/templates/stream/title/${owner.id}`)}
             >

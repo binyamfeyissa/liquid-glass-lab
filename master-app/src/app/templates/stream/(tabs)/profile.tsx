@@ -13,12 +13,13 @@ import { useStream } from "../state";
 import {
   BackdropControl,
   Figure,
-  ListCard,
+  Ruled,
   RowSeparator,
   Screen,
   SectionTitle,
   SettingRow,
   T,
+  accentColor,
 } from "../ui";
 
 export default function ProfileScreen() {
@@ -47,7 +48,7 @@ export default function ProfileScreen() {
       {/* Viewing stats — all computed from the store */}
       <View>
         <SectionTitle>Your viewing</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.statRow}>
             <T variant="body" muted>
               Titles finished
@@ -77,13 +78,13 @@ export default function ProfileScreen() {
               device · {stream.continueWatching.length} in progress
             </Figure>
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Viewer profile form */}
       <View>
         <SectionTitle>Viewer profile</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.form}>
             <T variant="label" muted>
               Display name
@@ -100,7 +101,8 @@ export default function ProfileScreen() {
             />
             <Button
               accessibilityLabel="Save display name"
-              variant="glass"
+              variant="filled"
+              tint={accentColor(stream.backdrop)}
               isDark={darkMode}
               disabled={nameDraft.trim().length === 0}
               onPress={() => {
@@ -124,13 +126,13 @@ export default function ProfileScreen() {
               isDark={darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Playback */}
       <View>
         <SectionTitle>Playback</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow
             title="Streaming quality"
             description="Applied to the simulated player"
@@ -155,13 +157,13 @@ export default function ProfileScreen() {
               isDark={darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* App */}
       <View>
         <SectionTitle>App</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.backdropBlock}>
             <T variant="body">Background</T>
             <T variant="caption" muted style={styles.backdropHint}>
@@ -195,7 +197,7 @@ export default function ProfileScreen() {
               isDark={darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       <T variant="caption" muted style={styles.foot}>

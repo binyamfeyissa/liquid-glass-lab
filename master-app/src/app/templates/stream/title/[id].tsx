@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   colors,
@@ -18,7 +18,7 @@ import {
   type Episode,
 } from "../data";
 import { useStream } from "../state";
-import { Artwork, Figure, ListCard, RowSeparator, SectionTitle, T, accentColor } from "../ui";
+import { Artwork, Figure, Ruled, RowSeparator, SectionTitle, T, accentColor } from "../ui";
 
 /** One episode row: tap to play, with progress and its own download. */
 function EpisodeRow({
@@ -117,6 +117,11 @@ export default function TitleScreen() {
   const inList = stream.isInMyList(title.id);
   const movieDownload = stream.downloads[title.id];
   const season = title.seasons?.find((s) => s.number === seasonNumber) ?? title.seasons?.[0];
+  const { width: windowWidth } = useWindowDimensions();
+  // The poster fills the content width in a true 16:9 cut — the artwork
+  // is the page, not a card on it.
+  const posterWidth = windowWidth - 48;
+  const posterHeight = Math.round((posterWidth * 9) / 16);
 
   const play = (playableId: string) => {
     stream.playPlayable(playableId);
@@ -144,7 +149,7 @@ export default function TitleScreen() {
       </View>
 
       <View style={styles.posterWrap}>
-        <Artwork name={title.name} colors={title.colors} width={300} height={190} radius={20} image={title.image} />
+        <Artwork name={title.name} colors={title.colors} width={posterWidth} height={posterHeight} radius={20} image={title.image} />
       </View>
 
       <T variant="title" style={styles.name}>
@@ -173,6 +178,7 @@ export default function TitleScreen() {
         <Button
           accessibilityLabel={`${resume.verb} ${title.name}`}
           variant="filled"
+          tint={accentColor(stream.backdrop)}
           isDark={darkMode}
           onPress={() => play(resume.playableId)}
         >
@@ -198,7 +204,7 @@ export default function TitleScreen() {
       {title.kind === "movie" ? (
         <View style={styles.section}>
           <SectionTitle>Offline</SectionTitle>
-          <ListCard>
+          <Ruled>
             <View style={styles.downloadCardRow}>
               <View style={styles.flex}>
                 <T variant="body">Download this film</T>
@@ -244,7 +250,7 @@ export default function TitleScreen() {
                     : "Downloaded"}
               </Button>
             </View>
-          </ListCard>
+          </Ruled>
         </View>
       ) : null}
 
@@ -270,7 +276,7 @@ export default function TitleScreen() {
               </T>
             )}
           </View>
-          <ListCard>
+          <Ruled>
             {season.episodes.map((episode, i) => (
               <View key={episode.id}>
                 {i > 0 ? <RowSeparator /> : null}
@@ -281,7 +287,7 @@ export default function TitleScreen() {
                 />
               </View>
             ))}
-          </ListCard>
+          </Ruled>
         </View>
       ) : null}
     </ScrollView>
