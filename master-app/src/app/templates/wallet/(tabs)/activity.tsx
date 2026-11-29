@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Chip, Input } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 
 import type { TxType } from "../state";
 import { useWallet } from "../state";
-import { ListCard, RowSeparator, Screen, SectionTitle, T, TxRow } from "../ui";
+import { EmptyState, Ruled, Screen, SectionTitle, T, TxRow } from "../ui";
 
 type Filter = "All" | TxType;
 
@@ -68,22 +70,24 @@ export default function ActivityScreen() {
         <SectionTitle>
           {results.length} {results.length === 1 ? "movement" : "movements"}
         </SectionTitle>
-        <ListCard>
-          {results.length === 0 ? (
-            <View style={styles.empty}>
-              <T variant="body" muted>
-                Nothing matches — try a different search or filter
-              </T>
-            </View>
-          ) : (
-            results.map((tx, i) => (
-              <React.Fragment key={tx.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <TxRow tx={tx} />
-              </React.Fragment>
-            ))
-          )}
-        </ListCard>
+        {results.length === 0 ? (
+          <EmptyState
+            icon={
+              <HugeiconsIcon
+                icon={Search01Icon}
+                size={44}
+                color={wallet.darkMode ? "#85858b" : "#7b7266"}
+              />
+            }
+            text="Nothing matches — try a different search or filter"
+          />
+        ) : (
+          <Ruled>
+            {results.map((tx) => (
+              <TxRow key={tx.id} tx={tx} />
+            ))}
+          </Ruled>
+        )}
       </View>
     </Screen>
   );
@@ -91,5 +95,4 @@ export default function ActivityScreen() {
 
 const styles = StyleSheet.create({
   chips: { gap: 8, paddingVertical: 4 },
-  empty: { padding: 16 },
 });

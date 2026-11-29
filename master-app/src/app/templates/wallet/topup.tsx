@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Badge, Button, Card, Field, Input } from "glacia-native";
+import { Button, Chip, Field, Input } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
 
 import { useWallet, type PayCard } from "./state";
-import { ListCard, Screen, SectionTitle, Figure, T } from "./ui";
+import { Figure, Ruled, Screen, SectionTitle, StatusLine, T, accentColor } from "./ui";
 
 type Step = "enter" | "done";
 
@@ -12,6 +14,7 @@ const QUICK_AMOUNTS = [50, 100, 250, 500];
 
 export default function TopUpScreen() {
   const wallet = useWallet();
+  const accent = accentColor(wallet.backdrop);
   const [step, setStep] = useState<Step>("enter");
   const [card, setCard] = useState<PayCard | null>(wallet.cards[0]);
   const [amountText, setAmountText] = useState("");
@@ -39,16 +42,14 @@ export default function TopUpScreen() {
   if (step === "done" && card) {
     return (
       <Screen title="Money added" subtitle="USD cash balance updated">
-        <Card isDark={wallet.darkMode} padding={20} contentStyle={styles.doneCard}>
+        <View style={styles.doneHero}>
           <Figure variant="heading">+{wallet.fmt(amount)}</Figure>
           <T variant="body" muted>
             From {card.brand} ••{card.last4} · USD cash is now{" "}
             {wallet.fmt(wallet.balanceOf("usd"))}
           </T>
-          <Badge tone="muted" isDark={wallet.darkMode}>
-            Completed
-          </Badge>
-        </Card>
+          <StatusLine tone="success">Completed</StatusLine>
+        </View>
         <Button
           isDark={wallet.darkMode}
           accessibilityLabel="Back to portfolio"
@@ -76,7 +77,7 @@ export default function TopUpScreen() {
     <Screen title="Add money" subtitle="Add USD cash from a linked card">
       <View>
         <SectionTitle>From card</SectionTitle>
-        <ListCard>
+        <Ruled>
           {wallet.cards.map((c) => {
             const selected = card?.id === c.id;
             return (
@@ -108,27 +109,25 @@ export default function TopUpScreen() {
                   </T>
                 </View>
                 {selected ? (
-                  <Badge tone="muted" isDark={wallet.darkMode}>
-                    Selected
-                  </Badge>
+                  <HugeiconsIcon icon={CheckmarkCircle01Icon} size={22} color={accent} />
                 ) : null}
               </Pressable>
             );
           })}
-        </ListCard>
+        </Ruled>
       </View>
 
       <View style={styles.quickRow}>
         {QUICK_AMOUNTS.map((q) => (
-          <View key={q} style={styles.flex}>
-            <Button
-              isDark={wallet.darkMode}
-              size="sm"
-              accessibilityLabel={`Quick amount ${q} dollars`}
-              variant={amount === q ? "filled" : "glass"}
-              onPress={() => setAmountText(String(q))}
-            >{`$${q}`}</Button>
-          </View>
+          <Chip
+            key={q}
+            label={`$${q}`}
+            selected={amount === q}
+            onSelectedChange={(selected) => {
+              if (selected) setAmountText(String(q));
+            }}
+            isDark={wallet.darkMode}
+          />
         ))}
       </View>
 
@@ -153,6 +152,7 @@ export default function TopUpScreen() {
         isDark={wallet.darkMode}
         accessibilityLabel="Add money now"
         variant="filled"
+        tint={accent}
         onPress={() => {
           if (!validate() || !card) return;
           wallet.topUp(card, amount);
@@ -188,6 +188,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(127,127,127,0.16)",
   },
   quickRow: { flexDirection: "row", gap: 8 },
-  doneCard: { alignItems: "center", gap: 8 },
+  doneHero: { gap: 8 },
   note: { textAlign: "center" },
 });
