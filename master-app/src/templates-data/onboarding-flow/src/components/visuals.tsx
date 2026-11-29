@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import {
   Alert,
   Avatar,
-  Card,
   Chip,
   Progress,
   Separator,
@@ -14,12 +13,17 @@ import { useBackdrop } from '../state';
 import { Figure, useAccent } from '../ui';
 
 /**
- * The big glass visual at the top of each intro screen. Every visual is a
- * composition of real Glacia components — the same cards, progress bars,
- * avatars and alerts the buyer gets from the package — never a picture
- * of a UI. A couple of them are live: the focus switch, the alert filter
- * chips and the security toggles all work. Figures are mono and tabular;
- * status is quiet text, never a badge.
+ * The visual at the top of each intro screen. Every visual is an open
+ * composition of real Glacia components — progress bars, avatars,
+ * alerts, switches — laid out on the backdrop with hairline rules,
+ * never inside a glass card. Each step has its own shape, so the four
+ * pages stop looking like the same card with different words: the
+ * focus visual leads with one big figure, the team visual is a ruled
+ * roster, the updates visual is a live filterable list, the security
+ * visual is a pair of settings rows over a readiness rule. A couple
+ * of them are live: the focus switch, the alert filter chips and the
+ * security toggles all work. Figures are mono and tabular; status is
+ * quiet text, never a badge.
  */
 
 function Row({ children, style }: { children: React.ReactNode; style?: object }) {
@@ -38,7 +42,7 @@ export function AnalyticsVisual() {
   const { darkMode } = useBackdrop();
   const accent = useAccent();
   return (
-    <Card isDark={darkMode} padding={20} style={styles.card}>
+    <View style={styles.open}>
       <Row>
         <Text isDark={darkMode} variant="heading">
           Focus this week
@@ -48,7 +52,9 @@ export function AnalyticsVisual() {
         </Figure>
       </Row>
       <View style={styles.bigStat}>
-        <Figure variant="title">31.5h</Figure>
+        <Figure variant="title" style={styles.heroFigure}>
+          31.5h
+        </Figure>
         <Text isDark={darkMode} variant="caption" muted>
           of deep work — up 4.2h on last week
         </Text>
@@ -77,7 +83,7 @@ export function AnalyticsVisual() {
       <Text isDark={darkMode} variant="caption" muted>
         Built automatically from Calendar, Docs and Slack.
       </Text>
-    </Card>
+    </View>
   );
 }
 
@@ -94,7 +100,7 @@ export function TeamVisual() {
   const accent = useAccent();
   const [shareFocus, setShareFocus] = useState(true);
   return (
-    <Card isDark={darkMode} padding={20} style={styles.card}>
+    <View style={styles.open}>
       <Row>
         <Text isDark={darkMode} variant="heading">
           Your team is in flow
@@ -112,27 +118,30 @@ export function TeamVisual() {
           ))}
         </View>
       </Row>
-      <View style={styles.stack}>
-        {TEAM.map((person) => (
-          <Row key={person.name} style={styles.personRow}>
-            <Avatar isDark={darkMode} name={person.name} size="md" status={person.status} source={person.image} />
-            <View style={styles.personText}>
-              <Text isDark={darkMode} variant="label">
-                {person.name}
-              </Text>
-              <Text isDark={darkMode} variant="caption" muted numberOfLines={1}>
-                {person.note}
-              </Text>
-            </View>
-            <Figure
-              variant="caption"
-              muted={!person.inFocus}
-              numberOfLines={1}
-              style={person.inFocus ? { color: accent } : undefined}
-            >
-              {person.inFocus ? 'In focus' : 'Busy'}
-            </Figure>
-          </Row>
+      <View style={styles.roster}>
+        {TEAM.map((person, i) => (
+          <View key={person.name}>
+            {i > 0 ? <Separator isDark={darkMode} style={styles.rule} /> : null}
+            <Row style={styles.personRow}>
+              <Avatar isDark={darkMode} name={person.name} size="md" status={person.status} source={person.image} />
+              <View style={styles.personText}>
+                <Text isDark={darkMode} variant="label">
+                  {person.name}
+                </Text>
+                <Text isDark={darkMode} variant="caption" muted numberOfLines={1}>
+                  {person.note}
+                </Text>
+              </View>
+              <Figure
+                variant="caption"
+                muted={!person.inFocus}
+                numberOfLines={1}
+                style={person.inFocus ? { color: accent } : undefined}
+              >
+                {person.inFocus ? 'In focus' : 'Busy'}
+              </Figure>
+            </Row>
+          </View>
         ))}
       </View>
       <Separator isDark={darkMode} style={styles.separator} />
@@ -152,7 +161,7 @@ export function TeamVisual() {
           accessibilityLabel="Share my focus status"
         />
       </Row>
-    </Card>
+    </View>
   );
 }
 
@@ -249,13 +258,13 @@ export function SecurityVisual() {
   const [hardwareKey, setHardwareKey] = useState(false);
   const score = 84 + (faceId ? 4 : 0) + (hardwareKey ? 8 : 0);
   return (
-    <Card isDark={darkMode} padding={20} style={styles.card}>
+    <View style={styles.open}>
       <Row>
         <Text isDark={darkMode} variant="heading">
           Protected by default
         </Text>
       </Row>
-      <View style={styles.stack}>
+      <View style={styles.settings}>
         <Row>
           <View style={styles.personText}>
             <Text isDark={darkMode} variant="label">
@@ -272,6 +281,7 @@ export function SecurityVisual() {
             accessibilityLabel="Face ID unlock"
           />
         </Row>
+        <Separator isDark={darkMode} style={styles.rule} />
         <Row>
           <View style={styles.personText}>
             <Text isDark={darkMode} variant="label">
@@ -307,12 +317,12 @@ export function SecurityVisual() {
       <Text isDark={darkMode} variant="caption" muted style={styles.footnote}>
         SSO, SCIM provisioning and audit logs included.
       </Text>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  open: {
     width: '100%',
   },
   row: {
@@ -329,11 +339,18 @@ const styles = StyleSheet.create({
     marginTop: 16,
     gap: 4,
   },
+  heroFigure: {
+    fontSize: 44,
+    lineHeight: 52,
+  },
   metric: {
     gap: 8,
   },
   separator: {
     marginVertical: 16,
+  },
+  rule: {
+    marginVertical: 12,
   },
   footnote: {
     marginTop: 12,
@@ -344,6 +361,12 @@ const styles = StyleSheet.create({
   },
   avatarOverlap: {
     marginLeft: -10,
+  },
+  roster: {
+    marginTop: 16,
+  },
+  settings: {
+    marginTop: 16,
   },
   personRow: {
     justifyContent: 'flex-start',

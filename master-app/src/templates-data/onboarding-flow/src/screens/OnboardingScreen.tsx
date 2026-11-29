@@ -7,22 +7,29 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { Button, Glass, Progress, Text } from 'glacia-native';
+import { Button, colors, IconButton, Text } from 'glacia-native';
+import { HugeiconsIcon } from '@hugeicons/react-native';
+import ChevronLeftIcon from '@hugeicons/core-free-icons/ChevronLeftIcon';
 import { PageDots } from '../components/PageDots';
 import { SLIDES, type Slide } from '../data/slides';
 import { useBackdrop } from '../state';
-import { Figure, useAccent } from '../ui';
+import { Figure } from '../ui';
 
 /**
  * The swipeable onboarding pager. A horizontal FlatList with paging —
- * no carousel library — whose scroll position drives the Glacia
- * Progress bar and the page dots (glacia-native 0.6.0 has no
- * PageControl, so the dots are rendered from this same state).
+ * no carousel library — whose scroll position drives the page dots
+ * (glacia-native 0.6.0 has no PageControl, so the dots are rendered
+ * from this same state).
+ *
+ * One progress indicator only: the dots (plus the quiet "N of 4"
+ * caption beside them). The old top Progress bar duplicated them and
+ * is gone. Each step is visually distinct — the visual is open, never
+ * a glass card — while the chrome (header, dots, footer) stays put,
+ * so swiping feels like turning pages of one letter, not four apps.
  */
 export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   const { width } = useWindowDimensions();
   const { darkMode } = useBackdrop();
-  const accent = useAccent();
   const listRef = useRef<FlatList<Slide>>(null);
   const [page, setPage] = useState(0);
   const isLast = page === SLIDES.length - 1;
@@ -45,17 +52,29 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
 
   return (
     <View style={styles.root}>
-      {/* Brand + Skip */}
+      {/* Brand + Back + Skip */}
       <View style={styles.header}>
-        <View style={styles.brand}>
-          <Glass isDark={darkMode} effect="regular" style={styles.brandMark}>
-            <Text isDark={darkMode} variant="label" style={styles.brandLetter}>
-              N
+        <View style={styles.headerLeft}>
+          {page > 0 ? (
+            <IconButton
+              accessibilityLabel="Back to the previous screen"
+              onPress={() => goTo(page - 1)}
+              isDark={darkMode}
+              size="sm"
+              icon={
+                <HugeiconsIcon
+                  icon={ChevronLeftIcon}
+                  size={18}
+                  color={darkMode ? colors.dark.foreground : colors.light.foreground}
+                />
+              }
+            />
+          ) : null}
+          <View style={styles.brand}>
+            <Text isDark={darkMode} variant="heading">
+              Northwind
             </Text>
-          </Glass>
-          <Text isDark={darkMode} variant="heading">
-            Northwind
-          </Text>
+          </View>
         </View>
         {isLast ? (
           <View style={styles.skipSpacer} />
@@ -71,14 +90,6 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
           </Button>
         )}
       </View>
-
-      <Progress
-        isDark={darkMode}
-        value={((page + 1) / SLIDES.length) * 100}
-        tint={accent}
-        accessibilityLabel={`Onboarding progress: screen ${page + 1} of ${SLIDES.length}`}
-        style={styles.progress}
-      />
 
       {/* Pager */}
       <FlatList
@@ -96,12 +107,17 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         renderItem={({ item }) => (
           <View style={[styles.page, { width }]}>
             <View style={styles.visual}>{item.visual()}</View>
-            <Text isDark={darkMode} variant="title" style={styles.headline}>
-              {item.headline}
-            </Text>
-            <Text isDark={darkMode} variant="body" muted style={styles.body}>
-              {item.body}
-            </Text>
+            <View style={styles.copy}>
+              <Text isDark={darkMode} variant="label" muted style={styles.kicker}>
+                {item.kicker}
+              </Text>
+              <Text isDark={darkMode} variant="title" style={styles.headline}>
+                {item.headline}
+              </Text>
+              <Text isDark={darkMode} variant="body" muted style={styles.body}>
+                {item.body}
+              </Text>
+            </View>
           </View>
         )}
         style={styles.pager}
@@ -136,8 +152,8 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     // 112, not 12: the host's floating "‹ Templates" pill sits at
-    // insets.top + 8 (~67–101pt); the header row and progress track must
-    // start below it. (Standalone build: this is just extra top space.)
+    // insets.top + 8 (~67–101pt); the header row must start below it.
+    // (Standalone build: this is just extra top space.)
     paddingTop: 112,
     paddingBottom: 20,
   },
@@ -148,27 +164,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     minHeight: 36,
   },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   brand: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandLetter: {
-    fontSize: 16,
-  },
   skipSpacer: {
     width: 52,
-  },
-  progress: {
-    marginHorizontal: 24,
-    marginTop: 16,
   },
   pager: {
     flex: 1,
@@ -176,13 +183,23 @@ const styles = StyleSheet.create({
   page: {
     paddingHorizontal: 24,
     paddingTop: 24,
+    paddingBottom: 8,
   },
   visual: {
-    minHeight: 300,
-    justifyContent: 'flex-start',
+    flex: 1,
+    justifyContent: 'center',
+  },
+  copy: {
+    // Bottom-anchored: the headline sits in the same place on every
+    // step, whatever height the visual above it takes.
+    paddingTop: 16,
+  },
+  kicker: {
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   headline: {
-    marginTop: 24,
+    marginTop: 8,
   },
   body: {
     marginTop: 8,
