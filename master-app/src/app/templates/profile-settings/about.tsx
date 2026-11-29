@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Button, Card, Sheet } from "glacia-native";
+import { Button, Sheet } from "glacia-native";
 
 import { useAppState } from "./state";
-import { Figure, ListCard, NavRow, RowSeparator, Screen, SectionTitle, Serif, T } from "./ui";
+import { Figure, NavRow, Ruled, Screen, SectionTitle, Serif, T, accentColor } from "./ui";
 
 const APP_VERSION = "1.0.0";
 const APP_BUILD = "42";
@@ -40,14 +40,14 @@ const ROWS: { key: keyof typeof DOCS; title: string; description: string }[] = [
 ];
 
 export default function AboutScreen() {
-  const { glaciaDark, isDark } = useAppState();
+  const { glaciaDark, isDark, backdrop } = useAppState();
   const [openDoc, setOpenDoc] = useState<keyof typeof DOCS | null>(null);
   const doc = openDoc ? DOCS[openDoc] : null;
 
   return (
     <>
       <Screen belowTabBar title="About" subtitle="This app, its rules, and its parts.">
-        <Card isDark={glaciaDark} padding={22}>
+        <View>
           <View
             style={[
               styles.logoTile,
@@ -68,22 +68,20 @@ export default function AboutScreen() {
             Profile, notifications, appearance and security — the settings stack,
             built entirely from Glacia components.
           </T>
-        </Card>
+        </View>
 
         <View>
           <SectionTitle>Legal & support</SectionTitle>
-          <ListCard>
-            {ROWS.map((row, i) => (
-              <React.Fragment key={row.key}>
-                <NavRow
-                  title={row.title}
-                  description={row.description}
-                  onPress={() => setOpenDoc(row.key)}
-                />
-                {i < ROWS.length - 1 ? <RowSeparator /> : null}
-              </React.Fragment>
+          <Ruled>
+            {ROWS.map((row) => (
+              <NavRow
+                key={row.key}
+                title={row.title}
+                description={row.description}
+                onPress={() => setOpenDoc(row.key)}
+              />
             ))}
-          </ListCard>
+          </Ruled>
         </View>
 
         <T variant="caption" muted style={styles.footer}>
@@ -106,6 +104,7 @@ export default function AboutScreen() {
             <Button
               variant="filled"
               isDark={glaciaDark}
+              tint={accentColor(backdrop)}
               accessibilityLabel="Close"
               onPress={() => setOpenDoc(null)}
             >

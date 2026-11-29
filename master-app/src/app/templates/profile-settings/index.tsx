@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Card, Progress, Separator, Sheet } from "glacia-native";
+import { Avatar, Button, Progress, Separator, Sheet } from "glacia-native";
 
 import { useAppState } from "./state";
 import {
   Figure,
-  ListCard,
   NavRow,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   Serif,
@@ -39,8 +38,8 @@ export default function ProfileScreen() {
   return (
     <>
       <Screen belowTabBar title="Profile" subtitle="Account, plan and settings.">
-        {/* Identity */}
-        <Card isDark={glaciaDark} padding={20}>
+        {/* Identity — open row on the backdrop, no card */}
+        <View>
           <View style={styles.identityRow}>
             <Avatar name={profile.name} size="lg" isDark={glaciaDark} source={profileImage} />
             <View style={styles.identityText}>
@@ -53,109 +52,101 @@ export default function ProfileScreen() {
           <T variant="body" style={styles.bio}>
             {profile.bio}
           </T>
-        </Card>
-
-        {/* Stats */}
-        <Card isDark={glaciaDark} padding={20}>
-          <View style={styles.statsRow}>
-            {STATS.map((stat, i) => (
-              <React.Fragment key={stat.label}>
-                {i > 0 ? (
-                  <Separator orientation="vertical" isDark={glaciaDark} style={styles.statDivider} />
-                ) : null}
-                <View style={styles.stat}>
-                  <Figure variant="heading">{stat.value}</Figure>
-                  <T variant="caption" muted>
-                    {stat.label}
-                  </T>
-                </View>
-              </React.Fragment>
-            ))}
-          </View>
-        </Card>
-
-        {/* Account summary */}
-        <View>
-          <SectionTitle>Account</SectionTitle>
-          <Card isDark={glaciaDark} padding={20}>
-            <View style={styles.planRow}>
-              <View style={styles.planText}>
-                <T variant="body">Northwind Pro</T>
-                <T variant="caption" muted>
-                  Renews 1 Feb 2027 · Visa ···· 4242
-                </T>
-              </View>
-              <View style={styles.statusRow}>
-                <StatusDot color={accentColor(backdrop)} />
-                <T variant="caption" muted>
-                  Active
-                </T>
-              </View>
-            </View>
-            <View style={styles.storageBlock}>
-              <View style={styles.storageLabels}>
-                <T variant="caption" muted>
-                  Storage
-                </T>
-                <Figure variant="caption" muted>
-                  34 GB of 50 GB
-                </Figure>
-              </View>
-              <Progress
-                value={68}
-                tint={accentColor(backdrop)}
-                isDark={glaciaDark}
-                accessibilityLabel="Storage used"
-              />
-            </View>
-            <Button
-              variant="ghost"
-              size="sm"
-              isDark={glaciaDark}
-              accessibilityLabel="Manage plan"
-              onPress={() => setPlanOpen(true)}
-              style={styles.planButton}
-            >
-              Manage plan
-            </Button>
-          </Card>
         </View>
 
-        {/* Settings menu */}
+        {/* Stats — open figures on hairlines */}
+        <View style={styles.statsRow}>
+          {STATS.map((stat, i) => (
+            <React.Fragment key={stat.label}>
+              {i > 0 ? (
+                <Separator orientation="vertical" isDark={glaciaDark} style={styles.statDivider} />
+              ) : null}
+              <View style={styles.stat}>
+                <Figure variant="heading">{stat.value}</Figure>
+                <T variant="caption" muted>
+                  {stat.label}
+                </T>
+              </View>
+            </React.Fragment>
+          ))}
+        </View>
+
+        {/* Account summary — open, ruled */}
+        <View>
+          <SectionTitle>Account</SectionTitle>
+          <View style={styles.planRow}>
+            <View style={styles.planText}>
+              <T variant="body">Northwind Pro</T>
+              <T variant="caption" muted>
+                Renews 1 Feb 2027 · Visa ···· 4242
+              </T>
+            </View>
+            <View style={styles.statusRow}>
+              <StatusDot color={accentColor(backdrop)} />
+              <T variant="caption" muted>
+                Active
+              </T>
+            </View>
+          </View>
+          <View style={styles.storageBlock}>
+            <View style={styles.storageLabels}>
+              <T variant="caption" muted>
+                Storage
+              </T>
+              <Figure variant="caption" muted>
+                34 GB of 50 GB
+              </Figure>
+            </View>
+            <Progress
+              value={68}
+              tint={accentColor(backdrop)}
+              isDark={glaciaDark}
+              accessibilityLabel="Storage used"
+            />
+          </View>
+          <Button
+            variant="ghost"
+            size="sm"
+            isDark={glaciaDark}
+            accessibilityLabel="Manage plan"
+            onPress={() => setPlanOpen(true)}
+            style={styles.planButton}
+          >
+            Manage plan
+          </Button>
+        </View>
+
+        {/* Settings menu — open ruled list */}
         <View>
           <SectionTitle>Settings</SectionTitle>
-          <ListCard>
+          <Ruled>
             <NavRow
               title="Edit profile"
               description="Name, username, bio, role"
               onPress={() => router.navigate("/templates/profile-settings/edit")}
             />
-            <RowSeparator />
             <NavRow
               title="Notifications"
               description="Push, email, quiet hours"
               detail={`${alertsOn} on`}
               onPress={() => router.navigate("/templates/profile-settings/notifications")}
             />
-            <RowSeparator />
             <NavRow
               title="Appearance"
               description="Theme, glass, text size"
               onPress={() => router.navigate("/templates/profile-settings/appearance")}
             />
-            <RowSeparator />
             <NavRow
               title="Privacy & security"
               description="Password, two-factor, sessions"
               onPress={() => router.navigate("/templates/profile-settings/privacy")}
             />
-            <RowSeparator />
             <NavRow
               title="About"
               description="Version, terms, licenses"
               onPress={() => router.navigate("/templates/profile-settings/about")}
             />
-          </ListCard>
+          </Ruled>
         </View>
       </Screen>
 
@@ -169,6 +160,7 @@ export default function ProfileScreen() {
           <Button
             variant="filled"
             isDark={glaciaDark}
+            tint={accentColor(backdrop)}
             accessibilityLabel="Done"
             onPress={() => setPlanOpen(false)}
           >
@@ -196,6 +188,7 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: "row",
     alignItems: "stretch",
+    paddingVertical: 4,
   },
   stat: {
     flex: 1,

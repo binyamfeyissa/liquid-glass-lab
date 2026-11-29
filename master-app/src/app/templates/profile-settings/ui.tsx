@@ -11,13 +11,14 @@ import {
   type ViewStyle,
 } from "react-native";
 import {
-  Card,
   SegmentedControl,
   Separator,
   Text,
   type TextProps,
   type TextVariant,
 } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 
 import { useAppState, type BackdropMode } from "./state";
 
@@ -33,7 +34,7 @@ export function accentColor(mode: BackdropMode): string {
   return mode === "light" ? "#1e4f7a" : "#7aa5c9";
 }
 
-/** Muted text colour for drawn marks (chevron, status dot when idle). */
+/** Muted text colour for marks (chevron icon, status dot when idle). */
 export function mutedColor(isDark: boolean): string {
   return isDark ? "#a1a1a6" : "#7b7266";
 }
@@ -203,7 +204,11 @@ export function Screen({
 }
 
 /* ------------------------------------------------------------------ */
-/*  SectionTitle + ListCard + rows — the settings-list vocabulary.     */
+/*  SectionTitle + Ruled + Panel + rows — the settings-list vocabulary.
+/*  Settings live in open ruled lists on the backdrop, separated by
+/*  hairlines — the Apple Settings pattern. Glass Card wrapping is gone
+/*  from content; glass remains only where it floats (TabBar, sheets).
+/*  Panel is a flat fill surface, used only for form groups.          */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -214,24 +219,46 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
+/** Open ruled list: children separated by full-bleed hairlines, no card. */
+export function Ruled({ children }: { children: ReactNode }) {
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {child}
+          {i < items.length - 1 ? <RowSeparator /> : null}
+        </React.Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** Flat fill panel for form groups — fill, not glass. */
+export function Panel({
   children,
   style,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { glaciaDark } = useAppState();
+  const { isDark } = useAppState();
   return (
-    <Card isDark={glaciaDark} padding={8} style={style}>
+    <View
+      style={[
+        styles.panel,
+        { backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.035)" },
+        style,
+      ]}
+    >
       {children}
-    </Card>
+    </View>
   );
 }
 
 export function RowSeparator() {
   const { glaciaDark } = useAppState();
-  return <Separator isDark={glaciaDark} inset={16} />;
+  return <Separator isDark={glaciaDark} />;
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -300,9 +327,10 @@ export function NavRow({
           {detail}
         </Figure>
       ) : null}
-      <View
-        style={[styles.chevron, { borderColor: mutedColor(isDark) }]}
-        accessibilityElementsHidden
+      <HugeiconsIcon
+        icon={ChevronRightIcon}
+        size={18}
+        color={mutedColor(isDark)}
       />
     </Pressable>
   );
@@ -332,7 +360,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
   },
   settingText: {
@@ -350,24 +377,18 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     flexShrink: 0,
   },
+  panel: {
+    borderRadius: 16,
+    padding: 16,
+  },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
     borderRadius: 12,
   },
   navDetail: {
-    flexShrink: 0,
-  },
-  chevron: {
-    width: 10,
-    height: 10,
-    borderTopWidth: 1.5,
-    borderRightWidth: 1.5,
-    transform: [{ rotate: "45deg" }],
-    marginRight: 4,
     flexShrink: 0,
   },
 });

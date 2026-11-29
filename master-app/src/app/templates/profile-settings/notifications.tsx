@@ -1,9 +1,9 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Card, SegmentedControl, Switch } from "glacia-native";
+import { SegmentedControl, Switch } from "glacia-native";
 
 import { useAppState, type NotificationKey } from "./state";
-import { ListCard, RowSeparator, Screen, SectionTitle, SettingRow, T } from "./ui";
+import { Ruled, Screen, SectionTitle, SettingRow, T } from "./ui";
 
 const QUIET_SEGMENTS = ["Off", "Night", "Weekends"];
 const QUIET_DESCRIPTIONS = [
@@ -27,46 +27,41 @@ const EMAIL_ROWS: { key: NotificationKey; title: string; description: string }[]
 export default function NotificationsScreen() {
   const { notifications, setNotification, setQuietHours, glaciaDark } = useAppState();
 
-  const renderRow = ({ key, title, description }: (typeof PUSH_ROWS)[number], last: boolean) => (
-    <React.Fragment key={key}>
-      <SettingRow title={title} description={description}>
-        <Switch
-          value={notifications[key]}
-          onValueChange={(v) => setNotification(key, v)}
-          accessibilityLabel={title}
-          isDark={glaciaDark}
-        />
-      </SettingRow>
-      {!last ? <RowSeparator /> : null}
-    </React.Fragment>
+  const renderRow = ({ key, title, description }: (typeof PUSH_ROWS)[number]) => (
+    <SettingRow key={key} title={title} description={description}>
+      <Switch
+        value={notifications[key]}
+        onValueChange={(v) => setNotification(key, v)}
+        accessibilityLabel={title}
+        isDark={glaciaDark}
+      />
+    </SettingRow>
   );
 
   return (
     <Screen belowTabBar title="Notifications" subtitle="Choose what Northwind can interrupt you for.">
       <View>
         <SectionTitle>Push notifications</SectionTitle>
-        <ListCard>{PUSH_ROWS.map((row, i) => renderRow(row, i === PUSH_ROWS.length - 1))}</ListCard>
+        <Ruled>{PUSH_ROWS.map((row) => renderRow(row))}</Ruled>
       </View>
 
       <View>
         <SectionTitle>Email</SectionTitle>
-        <ListCard>{EMAIL_ROWS.map((row, i) => renderRow(row, i === EMAIL_ROWS.length - 1))}</ListCard>
+        <Ruled>{EMAIL_ROWS.map((row) => renderRow(row))}</Ruled>
       </View>
 
       <View>
         <SectionTitle>Quiet hours</SectionTitle>
-        <Card isDark={glaciaDark} padding={18}>
-          <SegmentedControl
-            segments={QUIET_SEGMENTS}
-            selectedIndex={notifications.quietHoursIndex}
-            onChange={setQuietHours}
-            accessibilityLabel="Quiet hours"
-            isDark={glaciaDark}
-          />
-          <T variant="caption" muted style={styles.quietNote}>
-            {QUIET_DESCRIPTIONS[notifications.quietHoursIndex]}
-          </T>
-        </Card>
+        <SegmentedControl
+          segments={QUIET_SEGMENTS}
+          selectedIndex={notifications.quietHoursIndex}
+          onChange={setQuietHours}
+          accessibilityLabel="Quiet hours"
+          isDark={glaciaDark}
+        />
+        <T variant="caption" muted style={styles.quietNote}>
+          {QUIET_DESCRIPTIONS[notifications.quietHoursIndex]}
+        </T>
       </View>
     </Screen>
   );
