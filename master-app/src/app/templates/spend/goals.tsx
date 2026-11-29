@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Field, Input, Progress, Sheet } from "glacia-native";
+import { Avatar, Button, Field, Input, Progress, Sheet } from "glacia-native";
 
 import { useTally, type Goal } from "./state";
 import {
+  Dot,
   Figure,
-  ListCard,
   RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   T,
@@ -77,7 +78,7 @@ export default function GoalsScreen() {
     >
       <View>
         <SectionTitle>Your goals</SectionTitle>
-        <ListCard>
+        <Ruled>
           {tally.goals.map((goal, i) => {
             const pct = Math.min(
               100,
@@ -97,9 +98,12 @@ export default function GoalsScreen() {
                       </Figure>
                     </View>
                     {funded ? (
-                      <Badge tone="muted" isDark={tally.darkMode}>
-                        Funded
-                      </Badge>
+                      <View style={styles.fundedLine}>
+                        <Dot color={palette.accent} />
+                        <Figure variant="body" style={{ color: palette.accent }}>
+                          Funded
+                        </Figure>
+                      </View>
                     ) : (
                       <Figure variant="body" muted>
                         {pct}%
@@ -131,10 +135,10 @@ export default function GoalsScreen() {
               </View>
             );
           })}
-        </ListCard>
+        </Ruled>
       </View>
 
-      <Button isDark={tally.darkMode} accessibilityLabel="New goal" variant="filled" onPress={openAdd}>
+      <Button isDark={tally.darkMode} accessibilityLabel="New goal" variant="filled" tint={palette.accent} onPress={openAdd}>
         New goal
       </Button>
       <Button isDark={tally.darkMode} accessibilityLabel="Back" variant="ghost" onPress={() => router.back()}>
@@ -173,6 +177,7 @@ export default function GoalsScreen() {
             isDark={tally.darkMode}
             accessibilityLabel="Save contribution"
             variant="filled"
+            tint={palette.accent}
             onPress={saveContribute}
           >
             Add to goal
@@ -214,7 +219,7 @@ export default function GoalsScreen() {
               isDark={tally.darkMode}
             />
           </Field>
-          <Button isDark={tally.darkMode} accessibilityLabel="Create goal" variant="filled" onPress={saveGoal}>
+          <Button isDark={tally.darkMode} accessibilityLabel="Create goal" variant="filled" tint={palette.accent} onPress={saveGoal}>
             Create goal
           </Button>
         </View>
@@ -226,8 +231,13 @@ export default function GoalsScreen() {
 const styles = StyleSheet.create({
   goalRow: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
+  },
+  fundedLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
   },
   goalHead: {
     flexDirection: "row",

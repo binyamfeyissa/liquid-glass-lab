@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Card, Chip, Input, SegmentedControl } from "glacia-native";
+import { Chip, Input, SegmentedControl } from "glacia-native";
 
 import {
   EXPENSE_CATEGORIES,
@@ -10,8 +10,8 @@ import {
 } from "../state";
 import {
   Figure,
-  ListCard,
   RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   T,
@@ -100,8 +100,10 @@ export default function HistoryScreen() {
         ))}
       </ScrollView>
 
-      {/* Totals for the current filter — one ledger line */}
-      <Card isDark={tally.darkMode} padding={16}>
+      {/* Totals for the current filter — one open ledger line, ruled
+          above and below instead of boxed in a card. */}
+      <View>
+        <RowSeparator />
         <View style={styles.totalsRow}>
           <View style={styles.totalCell}>
             <T variant="label" muted>
@@ -145,28 +147,29 @@ export default function HistoryScreen() {
           {results.length} {results.length === 1 ? "transaction" : "transactions"}{" "}
           match the current filters
         </T>
-      </Card>
+        <RowSeparator />
+      </View>
 
       {groups.length === 0 ? (
-        <ListCard>
+        <Ruled>
           <View style={styles.empty}>
             <T variant="body" muted>
               Nothing matches. Try a different search, type or category
             </T>
           </View>
-        </ListCard>
+        </Ruled>
       ) : (
         groups.map((group) => (
           <View key={group.date}>
             <SectionTitle>{dayLabel(group.date)}</SectionTitle>
-            <ListCard>
+            <Ruled>
               {group.items.map((tx, i) => (
                 <React.Fragment key={tx.id}>
                   {i > 0 ? <RowSeparator /> : null}
                   <TransactionRow tx={tx} />
                 </React.Fragment>
               ))}
-            </ListCard>
+            </Ruled>
           </View>
         ))
       )}
@@ -176,9 +179,9 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   chips: { gap: 8, paddingRight: 4 },
-  totalsRow: { flexDirection: "row", gap: 8 },
+  totalsRow: { flexDirection: "row", gap: 8, paddingVertical: 12 },
   totalFigure: { fontSize: 15 },
   totalCell: { flex: 1, gap: 4 },
   totalsNote: { marginTop: 12 },
-  empty: { padding: 16 },
+  empty: { paddingVertical: 16 },
 });

@@ -1,15 +1,15 @@
 import React, { useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Card, Progress } from "glacia-native";
+import { Avatar, Button, Progress } from "glacia-native";
 
 import { CURRENT_MONTH, useTally } from "../state";
 import {
   CategoryBar,
   Figure,
-  ListCard,
   NavRow,
   RowSeparator,
+  Ruled,
   SectionTitle,
   T,
   TransactionRow,
@@ -61,8 +61,10 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Month summary — the one moment: the figure and its rule */}
-      <Card isDark={tally.darkMode} padding={24}>
+      {/* Month summary — the one moment: the figure and its rule, open on
+          the backdrop. No card: the total is the anchor, the thin budget
+          rule underneath it is the only decoration. */}
+      <View>
         <T variant="label" muted>
           Spent this month
         </T>
@@ -90,13 +92,14 @@ export default function HomeScreen() {
         <Figure variant="caption" muted>
           {tally.format(budgetLeft)} left of {tally.format(tally.totalBudget)}
         </Figure>
-      </Card>
+      </View>
 
       <Button
         isDark={tally.darkMode}
         accessibilityLabel="Add expense"
         variant="filled"
         size="lg"
+        tint={palette.accent}
         onPress={() => router.push("/templates/spend/add")}
       >
         Add expense
@@ -105,7 +108,7 @@ export default function HomeScreen() {
       {/* Category breakdown */}
       <View>
         <SectionTitle>Where it went</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.bars}>
             {topCategories.map((c) => (
               <CategoryBar
@@ -116,13 +119,13 @@ export default function HomeScreen() {
               />
             ))}
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Goals + recurring shortcuts */}
       <View>
         <SectionTitle>Plan</SectionTitle>
-        <ListCard>
+        <Ruled>
           <NavRow
             title="Savings goals"
             description={
@@ -140,13 +143,13 @@ export default function HomeScreen() {
             detail={`${tally.format(tally.recurringTotal)}/mo`}
             onPress={() => router.push("/templates/spend/recurring")}
           />
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Recent activity */}
       <View>
         <SectionTitle>Recent</SectionTitle>
-        <ListCard>
+        <Ruled>
           {recent.map((tx, i) => (
             <React.Fragment key={tx.id}>
               {i > 0 ? <RowSeparator /> : null}
@@ -159,7 +162,7 @@ export default function HomeScreen() {
             description="Search, filter and totals in History"
             onPress={() => router.push("/templates/spend/(tabs)/history")}
           />
-        </ListCard>
+        </Ruled>
       </View>
     </ScrollView>
   );
@@ -187,5 +190,5 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   budgetBar: { marginBottom: 8 },
-  bars: { padding: 16, gap: 16 },
+  bars: { gap: 16 },
 });

@@ -7,9 +7,9 @@ import { CURRENCIES, CURRENT_MONTH, useTally } from "../state";
 import {
   BackdropControl,
   Figure,
-  ListCard,
   NavRow,
   RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
@@ -25,7 +25,7 @@ export default function ProfileScreen() {
     <Screen belowTabBar title="Profile" subtitle="Your details and settings">
       {/* Profile header */}
       <View style={styles.header}>
-        <Avatar name={tally.userName} source={tally.userImage} size="lg" isDark={tally.darkMode} status="online" />
+        <Avatar name={tally.userName} source={tally.userImage} size="lg" isDark={tally.darkMode} />
         <View style={styles.headerText}>
           <T variant="heading">{tally.userName}</T>
           <T variant="body" muted>
@@ -39,7 +39,7 @@ export default function ProfileScreen() {
 
       <View>
         <SectionTitle>Money</SectionTitle>
-        <ListCard>
+        <Ruled>
           <NavRow
             title="Savings goals"
             description="Emergency fund, trips and big buys"
@@ -59,7 +59,7 @@ export default function ProfileScreen() {
             description="Log a payment"
             onPress={() => router.push("/templates/spend/add")}
           />
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
@@ -87,7 +87,7 @@ export default function ProfileScreen() {
 
       <View>
         <SectionTitle>App</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow
             title="Notifications"
             description="Weekly summary and goal milestones"
@@ -111,7 +111,7 @@ export default function ProfileScreen() {
               isDark={tally.darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       <Button

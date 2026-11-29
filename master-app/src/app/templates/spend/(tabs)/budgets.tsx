@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, Card, Field, Input, Progress, Sheet } from "glacia-native";
+import { Button, Field, Input, Progress, Sheet } from "glacia-native";
 
 import { CURRENT_MONTH, useTally, type Category } from "../state";
 import {
+  Dot,
   Figure,
-  ListCard,
   RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   T,
@@ -45,7 +46,9 @@ export default function BudgetsScreen() {
 
   return (
     <Screen belowTabBar title="Budgets" subtitle="Monthly limits for November">
-      <Card isDark={tally.darkMode} padding={24}>
+      {/* Overall status, open on the backdrop — the figure, its rule, and
+          one line of plain language. */}
+      <View>
         <T variant="label" muted>
           All budgets
         </T>
@@ -65,15 +68,28 @@ export default function BudgetsScreen() {
         <Figure variant="caption" muted style={styles.summaryNote}>
           {totalPct}% used · {tally.format(tally.totalBudget - totalSpent)} left
         </Figure>
-      </Card>
+      </View>
 
       <View>
         <SectionTitle>By category</SectionTitle>
-        <ListCard>
+        <Ruled>
           {tally.budgets.map((budget, i) => {
             const spent = tally.spentForCategory(CURRENT_MONTH, budget.category);
             const over = spent > budget.limit;
             const pct = Math.min(100, Math.round((spent / budget.limit) * 100));
+            // Three states, always a word with the colour: over budget in
+            // red, near the limit (80%+) in amber, otherwise on track.
+            const near = !over && pct >= 80;
+            const statusColor = over
+              ? palette.danger
+              : near
+                ? palette.warn
+                : palette.accent;
+            const statusWord = over
+              ? `${tally.format(spent - budget.limit)} over`
+              : near
+                ? `Near limit · ${tally.format(budget.limit - spent)} left`
+                : `${tally.format(budget.limit - spent)} left`;
             return (
               <React.Fragment key={budget.category}>
                 {i > 0 ? <RowSeparator /> : null}
@@ -92,23 +108,17 @@ export default function BudgetsScreen() {
                 >
                   <View style={styles.budgetHead}>
                     <T variant="body">{budget.category}</T>
-                    {over ? (
-                      <Figure
-                        variant="body"
-                        style={{ color: palette.danger }}
-                      >
-                        {tally.format(spent - budget.limit)} over
+                    <View style={styles.statusLine}>
+                      <Dot color={statusColor} />
+                      <Figure variant="body" style={{ color: statusColor }}>
+                        {statusWord}
                       </Figure>
-                    ) : (
-                      <Figure variant="body" muted>
-                        {tally.format(budget.limit - spent)} left
-                      </Figure>
-                    )}
+                    </View>
                   </View>
                   <Progress
                     value={pct}
                     isDark={tally.darkMode}
-                    tint={over ? palette.danger : palette.accent}
+                    tint={statusColor}
                     accessibilityLabel={`${budget.category} budget used`}
                   />
                   <Figure variant="caption" muted>
@@ -119,7 +129,7 @@ export default function BudgetsScreen() {
               </React.Fragment>
             );
           })}
-        </ListCard>
+        </Ruled>
       </View>
 
       <T variant="caption" muted style={styles.foot}>
@@ -152,7 +162,7 @@ export default function BudgetsScreen() {
               isDark={tally.darkMode}
             />
           </Field>
-          <Button isDark={tally.darkMode} accessibilityLabel="Save limit" variant="filled" onPress={saveLimit}>
+          <Button isDark={tally.darkMode} accessibilityLabel="Save limit" variant="filled" tint={palette.accent} onPress={saveLimit}>
             Save limit
           </Button>
         </View>
@@ -171,7 +181,6 @@ const styles = StyleSheet.create({
   summaryNote: { marginTop: 8 },
   budgetRow: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 8,
     borderRadius: 12,
   },
@@ -179,6 +188,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  statusLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
   },
   foot: { paddingHorizontal: 4 },
   sheetBody: { paddingHorizontal: 24, paddingTop: 8, gap: 16 },
