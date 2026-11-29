@@ -1,8 +1,9 @@
 /**
  * Waveform's catalogue: fictional artists, albums and tracks. Everything
  * is a fixture — playback is simulated in the store, no audio files and
- * no network. Each track carries two colours used to compose its album
- * art (overlapping glass blobs over a tinted panel — no image assets).
+ * no network. Each track carries bundled album art (the same file for
+ * every track on the album) plus two colours used for the composed
+ * colour plate when no image is set.
  */
 
 export interface Artist {

@@ -11,8 +11,9 @@ import { artistOf, formatTime, trackById } from "./data";
 import { useTunes } from "./state";
 import {
   Artwork,
+  EmptyState,
   Figure,
-  ListCard,
+  Ruled,
   SectionTitle,
   Serif,
   T,
@@ -52,14 +53,10 @@ export default function QueueScreen() {
 
   if (!tunes.currentTrackId || tunes.queue.length === 0) {
     return shell(
-      <ListCard style={styles.block}>
-        <View style={styles.note}>
-          <T variant="body">Nothing is queued yet</T>
-          <T variant="caption" muted style={styles.noteSub}>
-            Play any track and its list becomes the queue
-          </T>
-        </View>
-      </ListCard>,
+      <EmptyState
+        title="Nothing is queued yet"
+        hint="Play any track and its list becomes the queue"
+      />,
     );
   }
 
@@ -80,91 +77,83 @@ export default function QueueScreen() {
 
       <View style={styles.block}>
         <SectionTitle>Now playing</SectionTitle>
-        <ListCard>
+        <Ruled>
           <TrackRow track={current} onPress={() => router.push("/templates/tunes/player")} />
-        </ListCard>
+        </Ruled>
       </View>
 
       {tunes.repeat === "one" ? (
-        <ListCard style={styles.block}>
-          <View style={styles.note}>
-            <T variant="body">Repeat one is on</T>
-            <T variant="caption" muted style={styles.noteSub}>
-              {current.title} will start over when it ends, until you skip
-              or turn repeat off in the player
-            </T>
-          </View>
-        </ListCard>
+        <View style={styles.note}>
+          <T variant="body">Repeat one is on</T>
+          <T variant="caption" muted style={styles.noteSub}>
+            {current.title} will start over when it ends, until you skip
+            or turn repeat off in the player
+          </T>
+        </View>
       ) : null}
 
       {upcoming.length > 0 ? (
         <View style={styles.block}>
           <SectionTitle>Up next</SectionTitle>
-          <ListCard>
+          <Ruled>
             {upcoming.map(({ id, index }, i) => {
               const track = trackById(id);
               return (
-                <View key={`${id}-${index}`}>
-                  {i > 0 ? <View style={styles.rowGap} /> : null}
-                  <Pressable
-                    onPress={() => tunes.jumpToQueueIndex(index)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Play ${track.title} now`}
-                    style={({ pressed }) => [
-                      styles.queueRow,
-                      pressed && { backgroundColor: pressedColor(darkMode) },
-                    ]}
-                  >
-                    <Figure variant="caption" muted style={styles.position}>
-                      {index + 1}
-                    </Figure>
-                    <Artwork title={track.title} colors={track.colors} size={44} image={track.image} />
-                    <View style={styles.flex}>
-                      <Serif variant="body" numberOfLines={1}>
-                        {track.title}
-                      </Serif>
-                      <T variant="caption" muted>
-                        {artistOf(track).name}
-                      </T>
-                    </View>
-                    <Figure variant="caption" muted>
-                      {formatTime(track.duration)}
-                    </Figure>
-                  </Pressable>
-                </View>
+                <Pressable
+                  key={`${id}-${index}`}
+                  onPress={() => tunes.jumpToQueueIndex(index)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Play ${track.title} now`}
+                  style={({ pressed }) => [
+                    styles.queueRow,
+                    pressed && { backgroundColor: pressedColor(darkMode) },
+                  ]}
+                >
+                  <Figure variant="caption" muted style={styles.position}>
+                    {index + 1}
+                  </Figure>
+                  <Artwork title={track.title} colors={track.colors} size={44} image={track.image} />
+                  <View style={styles.flex}>
+                    <Serif variant="body" numberOfLines={1}>
+                      {track.title}
+                    </Serif>
+                    <T variant="caption" muted>
+                      {artistOf(track).name}
+                    </T>
+                  </View>
+                  <Figure variant="caption" muted>
+                    {formatTime(track.duration)}
+                  </Figure>
+                </Pressable>
               );
             })}
-          </ListCard>
+          </Ruled>
         </View>
       ) : (
-        <ListCard style={styles.block}>
-          <View style={styles.note}>
-            <T variant="body">
-              {tunes.repeat === "all"
-                ? "This is the last track — repeat all wraps back to the top"
-                : "This is the last track in the queue"}
-            </T>
-          </View>
-        </ListCard>
+        <View style={styles.note}>
+          <T variant="body">
+            {tunes.repeat === "all"
+              ? "This is the last track — repeat all wraps back to the top"
+              : "This is the last track in the queue"}
+          </T>
+        </View>
       )}
 
       {earlier.length > 0 ? (
         <View style={styles.block}>
           <SectionTitle>Already played in this queue</SectionTitle>
-          <ListCard>
-            {earlier.map(({ id, index }, i) => {
+          <Ruled>
+            {earlier.map(({ id, index }) => {
               const track = trackById(id);
               return (
-                <View key={`${id}-${index}`}>
-                  {i > 0 ? <View style={styles.rowGap} /> : null}
-                  <TrackRow
-                    track={track}
-                    onPress={() => tunes.jumpToQueueIndex(index)}
-                  />
-                </View>
+                <TrackRow
+                  key={`${id}-${index}`}
+                  track={track}
+                  onPress={() => tunes.jumpToQueueIndex(index)}
+                />
               );
             })}
-          </ListCard>
+          </Ruled>
         </View>
       ) : null}
     </>,
@@ -197,5 +186,4 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   position: { width: 20, textAlign: "center" },
-  rowGap: { height: 2 },
 });

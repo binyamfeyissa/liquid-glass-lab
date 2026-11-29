@@ -60,6 +60,11 @@ export function pressedColor(darkMode: boolean): string {
   return darkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)";
 }
 
+/** Flat form surface — never glass. */
+export function panelColor(darkMode: boolean): string {
+  return darkMode ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)";
+}
+
 /* ------------------------------------------------------------------ */
 /*  T — Glacia Text threaded with the template's manual theme.         */
 /* ------------------------------------------------------------------ */
@@ -203,6 +208,12 @@ export function Screen({
 
 /* ------------------------------------------------------------------ */
 /*  List vocabulary shared by the screens.                             */
+/*                                                                     */
+/*  Ruled is the default list: open rows on the backdrop, separated    */
+/*  by full-bleed hairlines — no glass, no card per row. ListCard      */
+/*  survives only for the grouped Settings rows on Profile, where a    */
+/*  grouped container is the Apple Settings pattern itself. Panel is   */
+/*  the flat surface for forms (create a playlist), never glass.       */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -228,9 +239,84 @@ export function ListCard({
   );
 }
 
+/** Open ruled list: children separated by full-bleed hairlines. */
+export function Ruled({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const items = React.Children.toArray(children);
+  return (
+    <View style={style}>
+      {items.map((child, i) => (
+        <View key={i}>
+          {i > 0 ? <RowSeparator /> : null}
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Flat form surface — padding + a quiet wash, never glass. */
+export function Panel({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { darkMode } = useTunes();
+  return (
+    <View
+      style={[
+        styles.panel,
+        { backgroundColor: panelColor(darkMode) },
+        style as ViewStyle,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
 export function RowSeparator() {
   const { darkMode } = useTunes();
-  return <Separator isDark={darkMode} inset={16} />;
+  return <Separator isDark={darkMode} inset={0} />;
+}
+
+/** Quiet empty state: a muted figure, a serif title, plain text. */
+export function EmptyState({
+  icon,
+  title,
+  hint,
+}: {
+  icon?: ReactNode;
+  title: string;
+  hint?: string;
+}) {
+  const { darkMode } = useTunes();
+  return (
+    <View style={styles.emptyState}>
+      {icon ?? (
+        <HugeiconsIcon
+          icon={MusicNote01Icon}
+          size={44}
+          color={darkMode ? colors.dark.muted : colors.light.muted}
+        />
+      )}
+      <Serif variant="heading" style={styles.emptyTitle}>
+        {title}
+      </Serif>
+      {hint ? (
+        <T variant="body" muted style={styles.emptyHint}>
+          {hint}
+        </T>
+      ) : null}
+    </View>
+  );
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -314,7 +400,8 @@ export function Artwork({
 /*  TrackRow — one track in any list. Tapping plays it in context;     */
 /*  the heart toggles Liked Songs. The row for the current track       */
 /*  shows the playing marker and its title takes the accent. The       */
-/*  duration closes the row, set in mono.                              */
+/*  duration closes the row, set in mono. Rows sit open in a Ruled     */
+/*  list — no card, no border, just a hairline between neighbours.     */
 /* ------------------------------------------------------------------ */
 
 export function TrackRow({
@@ -413,6 +500,25 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginLeft: 4,
   },
+  panel: {
+    borderRadius: 16,
+    padding: 16,
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    gap: 4,
+  },
+  emptyTitle: {
+    marginTop: 12,
+    textAlign: "center",
+  },
+  emptyHint: {
+    marginTop: 4,
+    textAlign: "center",
+    lineHeight: 20,
+  },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -435,7 +541,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
     gap: 12,
     borderRadius: 12,
   },
