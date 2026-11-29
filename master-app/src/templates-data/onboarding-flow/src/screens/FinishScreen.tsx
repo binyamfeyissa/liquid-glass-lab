@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Alert, Button, Card, Input, Text } from 'glacia-native';
+import { Alert, Button, Input, Separator, Text } from 'glacia-native';
+import { HugeiconsIcon } from '@hugeicons/react-native';
+import Tick01Icon from '@hugeicons/core-free-icons/Tick01Icon';
 import { useBackdrop } from '../state';
-import { BackdropControl } from '../ui';
+import { BackdropControl, useAccent } from '../ui';
 
 type Mode = 'create' | 'existing';
 
@@ -12,9 +14,15 @@ type Mode = 'create' | 'existing';
  * because this template has no backend and no dead ends. The background
  * switcher lives here too, so the three backgrounds can be tried before
  * replaying the intro.
+ *
+ * Open, not carded: one quiet completion mark, the title, the two
+ * actions, then the email panel and the background switcher as ruled
+ * sections on the backdrop. No celebration effects — the mark and the
+ * wording do the work.
  */
 export function FinishScreen({ onRestart }: { onRestart: () => void }) {
   const { darkMode } = useBackdrop();
+  const accent = useAccent();
   const [mode, setMode] = useState<Mode | null>(null);
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -39,82 +47,92 @@ export function FinishScreen({ onRestart }: { onRestart: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={styles.root} showsVerticalScrollIndicator={false}>
-      <Card isDark={darkMode} padding={24} style={styles.card}>
-        <Text isDark={darkMode} variant="title" style={styles.title}>
-          Start with Northwind
-        </Text>
-        <Text isDark={darkMode} variant="body" muted style={styles.body}>
-          Connect your team’s calendar and tools to build your first focus report.
-        </Text>
+      <View
+        style={[
+          styles.mark,
+          {
+            borderColor: darkMode ? 'rgba(255,255,255,0.25)' : 'rgba(31,27,22,0.25)',
+          },
+        ]}
+      >
+        <HugeiconsIcon icon={Tick01Icon} size={32} color={accent} />
+      </View>
+      <Text isDark={darkMode} variant="title" style={styles.title}>
+        Start with Northwind
+      </Text>
+      <Text isDark={darkMode} variant="body" muted style={styles.body}>
+        Connect your team’s calendar and tools to build your first focus report.
+      </Text>
 
-        <View style={styles.actions}>
-          <Button
-            isDark={darkMode}
-            variant="filled"
-            size="lg"
-            accessibilityLabel="Create a Northwind account"
-            onPress={() => choose('create')}
-          >
-            Create account
-          </Button>
-          <Button
-            isDark={darkMode}
-            variant="glass"
-            size="lg"
-            accessibilityLabel="Sign in to an existing Northwind account"
-            onPress={() => choose('existing')}
-          >
-            I already have an account
-          </Button>
-        </View>
+      <View style={styles.actions}>
+        <Button
+          isDark={darkMode}
+          variant="filled"
+          size="lg"
+          accessibilityLabel="Create a Northwind account"
+          onPress={() => choose('create')}
+        >
+          Create account
+        </Button>
+        <Button
+          isDark={darkMode}
+          variant="glass"
+          size="lg"
+          accessibilityLabel="Sign in to an existing Northwind account"
+          onPress={() => choose('existing')}
+        >
+          I already have an account
+        </Button>
+      </View>
 
-        {mode ? (
-          <View style={styles.panel}>
-            <Text isDark={darkMode} variant="label">
-              {mode === 'create' ? 'Your work email' : 'The email on your account'}
-            </Text>
-            <Input
+      {mode ? (
+        <View style={styles.panel}>
+          <Separator isDark={darkMode} />
+          <Text isDark={darkMode} variant="label">
+            {mode === 'create' ? 'Your work email' : 'The email on your account'}
+          </Text>
+          <Input
+            isDark={darkMode}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@company.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            invalid={Boolean(error)}
+            accessibilityLabel="Email address"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          {error ? (
+            <Alert isDark={darkMode} tone="destructive" title="Check your email" description={error} />
+          ) : null}
+          {done ? (
+            <Alert
               isDark={darkMode}
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@company.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              invalid={Boolean(error)}
-              accessibilityLabel="Email address"
-              returnKeyType="go"
-              onSubmitEditing={submit}
+              tone="success"
+              title={mode === 'create' ? 'Workspace reserved' : 'Sign-in link sent'}
+              description={
+                mode === 'create'
+                  ? `We sent a setup link to ${email.trim()}. It expires in 30 minutes.`
+                  : `We sent a sign-in link to ${email.trim()}. Open it on this device to continue.`
+              }
             />
-            {error ? (
-              <Alert isDark={darkMode} tone="destructive" title="Check your email" description={error} />
-            ) : null}
-            {done ? (
-              <Alert
-                isDark={darkMode}
-                tone="success"
-                title={mode === 'create' ? 'Workspace reserved' : 'Sign-in link sent'}
-                description={
-                  mode === 'create'
-                    ? `We sent a setup link to ${email.trim()}. It expires in 30 minutes.`
-                    : `We sent a sign-in link to ${email.trim()}. Open it on this device to continue.`
-                }
-              />
-            ) : (
-              <Button
-                isDark={darkMode}
-                variant="filled"
-                accessibilityLabel={mode === 'create' ? 'Create my workspace' : 'Send me a sign-in link'}
-                onPress={submit}
-              >
-                {mode === 'create' ? 'Create my workspace' : 'Send me a sign-in link'}
-              </Button>
-            )}
-          </View>
-        ) : null}
-      </Card>
+          ) : (
+            <Button
+              isDark={darkMode}
+              variant="filled"
+              accessibilityLabel={mode === 'create' ? 'Create my workspace' : 'Send me a sign-in link'}
+              onPress={submit}
+            >
+              {mode === 'create' ? 'Create my workspace' : 'Send me a sign-in link'}
+            </Button>
+          )}
+        </View>
+      ) : null}
 
       <View style={styles.background}>
+        <Separator isDark={darkMode} />
         <Text isDark={darkMode} variant="label">
           Background
         </Text>
@@ -144,26 +162,34 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 32,
   },
-  card: {
-    width: '100%',
+  mark: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
   title: {
-    marginTop: 0,
+    marginTop: 24,
+    textAlign: 'center',
   },
   body: {
     marginTop: 8,
+    textAlign: 'center',
   },
   actions: {
     marginTop: 24,
     gap: 12,
   },
   panel: {
-    marginTop: 20,
+    marginTop: 24,
     gap: 12,
   },
   background: {
     marginTop: 24,
-    gap: 8,
+    gap: 12,
   },
   restart: {
     alignSelf: 'center',
