@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   colors,
-  Badge, Button, Stepper
+  Button, Stepper
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
+import Tick01Icon from "@hugeicons/core-free-icons/Tick01Icon";
 import {
   dateForOffset,
   formatDate,
@@ -15,10 +16,10 @@ import {
   type Booking,
 } from "../state";
 import {
+  accent,
   Figure,
-  ListCard,
   Plate,
-  RowSeparator,
+  Ruled,
   SectionTitle,
   T,
 } from "../ui";
@@ -68,29 +69,26 @@ export default function BookScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.badgeRow}>
-          <Badge tone="muted" isDark={darkMode}>
-            Booked
-          </Badge>
+          <HugeiconsIcon icon={Tick01Icon} size={20} color={accent(darkMode)} />
+          <T variant="body">Booked</T>
         </View>
         <T variant="title" style={styles.center}>
-          You're going to {dest?.city}
+          You&apos;re going to {dest?.city}
         </T>
         <T variant="body" muted style={styles.center}>
           Booking reference <Figure variant="body">{confirmed.ref}</Figure>
         </T>
 
-        <ListCard>
-          <View style={styles.summaryInner}>
-            <Plate colors={stay.colors} label={dest?.city ?? "Wayfare"} height={110} radius={12} fontSize={26} image={stay.image} />
-            <T variant="body" style={styles.summaryTitle}>
-              {stay.title}
-            </T>
-            <Row label="Check-in" value={formatDate(dateForOffset(confirmed.checkInOffset))} />
-            <Row label="Check-out" value={formatDate(dateForOffset(confirmed.checkInOffset + confirmed.nights))} />
-            <Row label="Guests" value={`${confirmed.guests}`} />
-            <Row label="Total" value={price(confirmed.totalUSD)} last />
-          </View>
-        </ListCard>
+        <Plate colors={stay.colors} label={dest?.city ?? "Wayfare"} height={140} radius={16} fontSize={26} image={stay.image} />
+        <T variant="body" style={styles.summaryTitle}>
+          {stay.title}
+        </T>
+        <Ruled>
+          <Row label="Check-in" value={formatDate(dateForOffset(confirmed.checkInOffset))} />
+          <Row label="Check-out" value={formatDate(dateForOffset(confirmed.checkInOffset + confirmed.nights))} />
+          <Row label="Guests" value={`${confirmed.guests}`} />
+          <Row label="Total" value={price(confirmed.totalUSD)} strong last />
+        </Ruled>
 
         <T variant="caption" muted style={styles.center}>
           Demo booking — no payment taken. {stay.hostName.split(" ")[0]} has been
@@ -100,6 +98,7 @@ export default function BookScreen() {
         <Button
           isDark={darkMode}
           variant="filled"
+          tint={accent(darkMode)}
           accessibilityLabel="View my trips"
           onPress={() => router.replace("/templates/travel/(tabs)/trips")}
         >
@@ -138,22 +137,20 @@ export default function BookScreen() {
         </T>
       </View>
 
-      <ListCard>
-        <View style={styles.summaryInner}>
-          <Plate colors={stay.colors} label={dest?.city ?? "Wayfare"} height={110} radius={12} fontSize={26} image={stay.image} />
-          <T variant="body" style={styles.summaryTitle}>
-            {stay.title}
-          </T>
-          <T variant="caption" muted>
-            {dest?.city}, {dest?.country} · <Figure variant="caption">{stay.rating.toFixed(2)}</Figure> (
-            <Figure variant="caption">{stay.reviewsCount}</Figure> reviews)
-          </T>
-        </View>
-      </ListCard>
+      <View>
+        <Plate colors={stay.colors} label={dest?.city ?? "Wayfare"} height={140} radius={16} fontSize={26} image={stay.image} />
+        <T variant="body" style={styles.summaryTitle}>
+          {stay.title}
+        </T>
+        <T variant="caption" muted>
+          {dest?.city}, {dest?.country} · <Figure variant="caption">{stay.rating.toFixed(2)}</Figure> (
+          <Figure variant="caption">{stay.reviewsCount}</Figure> reviews)
+        </T>
+      </View>
 
       <View>
         <SectionTitle>Your trip</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.stepperBlock}>
             <View style={styles.stepperHead}>
               <T variant="body">Check-in</T>
@@ -169,7 +166,6 @@ export default function BookScreen() {
               formatValue={(v) => `+${v}d`}
             />
           </View>
-          <RowSeparator />
           <View style={styles.stepperBlock}>
             <View style={styles.stepperHead}>
               <T variant="body">Nights</T>
@@ -186,7 +182,6 @@ export default function BookScreen() {
               accessibilityLabel="Number of nights"
             />
           </View>
-          <RowSeparator />
           <View style={styles.stepperBlock}>
             <View style={styles.stepperHead}>
               <T variant="body">Guests</T>
@@ -203,29 +198,27 @@ export default function BookScreen() {
               accessibilityLabel="Number of guests"
             />
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
         <SectionTitle>Price details</SectionTitle>
-        <ListCard>
-          <View style={styles.summaryInner}>
-            <Row
-              label={`${price(stay.pricePerNight)} × ${nights} night${nights === 1 ? "" : "s"}`}
-              value={price(breakdown.subtotal)}
-            />
-            <Row label="Cleaning fee" value={price(stay.cleaningFee)} />
-            <Row label="Wayfare service fee" value={price(breakdown.service)} />
-            <RowSeparator />
-            <Row label="Total" value={price(breakdown.total)} strong last />
-          </View>
-        </ListCard>
+        <Ruled>
+          <Row
+            label={`${price(stay.pricePerNight)} × ${nights} night${nights === 1 ? "" : "s"}`}
+            value={price(breakdown.subtotal)}
+          />
+          <Row label="Cleaning fee" value={price(stay.cleaningFee)} />
+          <Row label="Wayfare service fee" value={price(breakdown.service)} />
+          <Row label="Total" value={price(breakdown.total)} strong last />
+        </Ruled>
       </View>
 
       <Button
         isDark={darkMode}
         variant="filled"
         size="lg"
+        tint={accent(darkMode)}
         accessibilityLabel="Confirm booking"
         onPress={() =>
           setConfirmed(
@@ -281,16 +274,21 @@ const styles = StyleSheet.create({
   title: {},
   center: { textAlign: "center" },
   strong: { fontWeight: "600" },
-  badgeRow: { alignItems: "center", marginTop: 12 },
-  summaryInner: { padding: 16, gap: 8 },
-  summaryTitle: { marginTop: 4 },
-  stepperBlock: { paddingVertical: 12, paddingHorizontal: 16, gap: 8 },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 12,
+  },
+  summaryTitle: { marginTop: 12 },
+  stepperBlock: { paddingVertical: 12, gap: 8 },
   stepperHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   priceRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 4,
+    paddingVertical: 8,
   },
   priceRowLast: { paddingBottom: 0 },
 });

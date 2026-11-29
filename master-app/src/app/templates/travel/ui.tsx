@@ -11,7 +11,6 @@ import {
 } from "react-native";
 import {
   Avatar,
-  Badge,
   Card,
   colors,
   Glass,
@@ -21,9 +20,10 @@ import {
   Text,
   type TextProps,
 } from "glacia-native";
-import { HugeiconsIcon } from "@hugeicons/react-native";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { router } from "expo-router";
 
 import type { ImageSourcePropType } from "react-native";
@@ -51,6 +51,11 @@ export const MONO = Platform.select({
 /** The one accent: bronze, the colour of a brass key tag. */
 export function accent(darkMode: boolean): string {
   return darkMode ? "#d9a45b" : "#8a5a1e";
+}
+
+/** Restrained red for cancelled bookings and destructive actions. */
+export function danger(darkMode: boolean): string {
+  return darkMode ? "#d97762" : "#b3402a";
 }
 
 /* ------------------------------------------------------------------ */
@@ -178,6 +183,31 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/*  Ruled — the open list. Rows sit directly on the backdrop,          */
+/*  separated by full-bleed hairlines. This replaces the glass         */
+/*  ListCard everywhere a list is a list, not a panel: messages,       */
+/*  settings, amenities, reviews, booking rows. Glass is kept for     */
+/*  floating things only (TabBar, reserve bar, message bubbles).       */
+/* ------------------------------------------------------------------ */
+
+export function Ruled({ children }: { children: ReactNode }) {
+  const { darkMode } = useTravel();
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <View key={i}>
+          {i > 0 ? <Separator isDark={darkMode} inset={0} /> : null}
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Kept for the few genuinely contained panels (reserve bar, sheets);
+ *  lists use Ruled now. */
 export function ListCard({
   children,
   style,
@@ -193,9 +223,41 @@ export function ListCard({
   );
 }
 
-export function RowSeparator() {
+export function RowSeparator({ inset = 16 }: { inset?: number } = {}) {
   const { darkMode } = useTravel();
-  return <Separator isDark={darkMode} inset={16} />;
+  return <Separator isDark={darkMode} inset={inset} />;
+}
+
+/** One quiet empty state for every list: a muted Hugeicons figure,
+ *  a serif title, plain text, and the one action that fixes it. */
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+}: {
+  icon: IconSvgElement;
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
+  const { darkMode } = useTravel();
+  return (
+    <View style={styles.emptyState}>
+      <HugeiconsIcon
+        icon={icon}
+        size={44}
+        color={darkMode ? colors.dark.muted : colors.light.muted}
+      />
+      <T variant="heading" style={[styles.emptyTitle, styles.center]}>
+        {title}
+      </T>
+      <T variant="body" muted style={styles.center}>
+        {body}
+      </T>
+      {action}
+    </View>
+  );
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -266,6 +328,20 @@ export function NavRow({
         color={darkMode ? colors.dark.muted : colors.light.muted}
       />
     </Pressable>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Rating — a filled bronze star and the tabular figure, together.    */
+/* ------------------------------------------------------------------ */
+
+export function Rating({ value }: { value: number }) {
+  const { darkMode } = useTravel();
+  return (
+    <View style={styles.rating}>
+      <HugeiconsIcon icon={StarIcon} size={13} color={accent(darkMode)} fill={accent(darkMode)} />
+      <Figure variant="caption">{value.toFixed(2)}</Figure>
+    </View>
   );
 }
 
@@ -370,26 +446,31 @@ export function HeartButton({ stayId }: { stayId: string }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  StayCard — the stay row/card used on Explore, Search and Saved.    */
+/*  StayCard — the stay as an open editorial entry, not a card.        */
+/*  The photograph leads at full width; the heart floats on it as     */
+/*  glass; the title, place and price sit below, on the backdrop.      */
 /* ------------------------------------------------------------------ */
 
 export function StayCard({ stay, wide = false }: { stay: Stay; wide?: boolean }) {
   const { price, destinationById, darkMode } = useTravel();
   const dest = destinationById(stay.destinationId);
   return (
-    <Card
-      isDark={darkMode}
-      padding={12}
+    <Pressable
       onPress={() => router.push(`/templates/travel/stay/${stay.id}`)}
+      accessibilityRole="button"
       accessibilityLabel={stay.title}
-      style={wide ? styles.stayCardWide : undefined}
+      style={({ pressed }) => [
+        styles.stayCard,
+        wide ? styles.stayCardWide : undefined,
+        pressed && { opacity: 0.85 },
+      ]}
     >
       <View>
         <Plate
           colors={stay.colors}
           label={dest?.city ?? "Wayfare"}
-          height={wide ? 150 : 120}
-          radius={12}
+          height={wide ? 150 : 200}
+          radius={16}
           fontSize={30}
           image={stay.image}
         />
@@ -399,10 +480,10 @@ export function StayCard({ stay, wide = false }: { stay: Stay; wide?: boolean })
       </View>
       <View style={styles.stayMeta}>
         <View style={styles.stayTitleRow}>
-          <T variant="body" style={styles.flex} numberOfLines={1}>
+          <T variant="body" style={[styles.flex, styles.stayTitle]} numberOfLines={1}>
             {stay.title}
           </T>
-          <Figure variant="caption">{stay.rating.toFixed(2)}</Figure>
+          <Rating value={stay.rating} />
         </View>
         <T variant="caption" muted numberOfLines={1}>
           {dest?.city}, {dest?.country} · {stay.type} · up to {stay.guests} guests
@@ -415,7 +496,7 @@ export function StayCard({ stay, wide = false }: { stay: Stay; wide?: boolean })
           </T>
         </View>
       </View>
-    </Card>
+    </Pressable>
   );
 }
 
@@ -478,9 +559,10 @@ export function Message({
   );
 }
 
-/** The "•••" bubble shown briefly before a simulated host reply lands. */
+/** Three quiet dots while the simulated host reply is on its way. */
 export function TypingIndicator({ senderName }: { senderName: string }) {
   const { darkMode } = useTravel();
+  const dot = darkMode ? colors.dark.muted : colors.light.muted;
   return (
     <View style={styles.messageRow}>
       <View style={styles.messageAvatar}>
@@ -488,9 +570,11 @@ export function TypingIndicator({ senderName }: { senderName: string }) {
       </View>
       <View style={styles.messageColumn}>
         <Glass isDark={darkMode} style={[styles.bubble, styles.bubbleTheirs]}>
-          <T variant="body" muted>
-            •••
-          </T>
+          <View style={styles.typingDots}>
+            <View style={[styles.typingDot, { backgroundColor: dot, opacity: 1 }]} />
+            <View style={[styles.typingDot, { backgroundColor: dot, opacity: 0.6 }]} />
+            <View style={[styles.typingDot, { backgroundColor: dot, opacity: 0.3 }]} />
+          </View>
         </Glass>
         <T variant="caption" muted style={styles.messageTime}>
           Typing
@@ -500,24 +584,27 @@ export function TypingIndicator({ senderName }: { senderName: string }) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/*  Status — a dot and a word, never colour alone. Upcoming is the     */
+/*  bronze accent, past is muted, cancelled is restrained red.         */
+/* ------------------------------------------------------------------ */
+
 export function StatusBadge({ status }: { status: "upcoming" | "past" | "cancelled" }) {
   const { darkMode } = useTravel();
-  if (status === "upcoming")
-    return (
-      <Badge tone="muted" isDark={darkMode}>
-        Upcoming
-      </Badge>
-    );
-  if (status === "cancelled")
-    return (
-      <Badge tone="muted" isDark={darkMode}>
-        Cancelled
-      </Badge>
-    );
+  const dotColor =
+    status === "upcoming"
+      ? accent(darkMode)
+      : status === "cancelled"
+        ? danger(darkMode)
+        : darkMode
+          ? colors.dark.muted
+          : colors.light.muted;
+  const word = status === "upcoming" ? "Upcoming" : status === "cancelled" ? "Cancelled" : "Completed";
   return (
-    <Badge tone="muted" isDark={darkMode}>
-      Completed
-    </Badge>
+    <View style={styles.statusBadge}>
+      <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
+      <T variant="caption">{word}</T>
+    </View>
   );
 }
 
@@ -535,11 +622,13 @@ const styles = StyleSheet.create({
   sectionTitle: {
     marginBottom: 8,
   },
+  center: { textAlign: "center" },
+  emptyState: { alignItems: "center", gap: 10, paddingVertical: 32, paddingHorizontal: 16 },
+  emptyTitle: { fontFamily: SERIF },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 16,
   },
   settingDescription: { marginTop: 2 },
@@ -548,10 +637,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
     borderRadius: 12,
   },
+  rating: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   plateLabelWrap: {
     position: "absolute",
     left: 16,
@@ -566,8 +655,10 @@ const styles = StyleSheet.create({
     top: 8,
     right: 8,
   },
+  stayCard: { gap: 0 },
   stayCardWide: { width: 270 },
-  stayMeta: { paddingHorizontal: 4, paddingTop: 12, paddingBottom: 4, gap: 4 },
+  stayMeta: { paddingTop: 12, paddingBottom: 4, gap: 4 },
+  stayTitle: { fontFamily: SERIF },
   stayTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   stayPriceRow: { flexDirection: "row", alignItems: "baseline", marginTop: 4 },
   messageRow: {
@@ -586,4 +677,8 @@ const styles = StyleSheet.create({
   bubbleTheirs: { borderBottomLeftRadius: 6 },
   bubbleTextMine: { color: "#ffffff" },
   messageTime: { marginTop: 4, marginHorizontal: 4 },
+  typingDots: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
+  typingDot: { width: 6, height: 6, borderRadius: 3 },
+  statusBadge: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 0 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
 });

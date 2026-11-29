@@ -4,21 +4,18 @@ import { router } from "expo-router";
 import { Avatar, Badge } from "glacia-native";
 
 import { hostImageByName, useTravel, type Thread } from "../state";
-import { Figure, ListCard, RowSeparator, Screen, T } from "../ui";
+import { Figure, Ruled, Screen, T } from "../ui";
 
 export default function MessagesScreen() {
   const { threads } = useTravel();
 
   return (
     <Screen belowTabBar title="Messages" subtitle="Chats with hosts">
-      <ListCard>
-        {threads.map((thread, i) => (
-          <View key={thread.id}>
-            {i > 0 ? <RowSeparator /> : null}
-            <ThreadRow thread={thread} />
-          </View>
+      <Ruled>
+        {threads.map((thread) => (
+          <ThreadRow key={thread.id} thread={thread} />
         ))}
-      </ListCard>
+      </Ruled>
     </Screen>
   );
 }
@@ -74,7 +71,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
     borderRadius: 12,
   },
   pressed: { backgroundColor: "rgba(127,127,127,0.14)" },

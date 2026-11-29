@@ -9,10 +9,11 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import { dateForOffset, formatDate, useTravel } from "../state";
 import {
+  accent,
+  danger,
   Figure,
-  ListCard,
   Plate,
-  RowSeparator,
+  Ruled,
   SectionTitle,
   SERIF,
   StatusBadge,
@@ -68,68 +69,59 @@ export default function TripDetailScreen() {
       <Plate
         colors={stay.colors}
         label={dest?.city ?? "Wayfare"}
-        height={180}
-        radius={20}
+        height={200}
+        radius={16}
         fontSize={36}
         image={stay.image}
       />
 
       <View>
         <SectionTitle>Booking summary</SectionTitle>
-        <ListCard>
-          <View style={styles.inner}>
-            <T variant="body" style={styles.stayTitle}>
-              {stay.title}
-            </T>
-            <T variant="caption" muted>
-              Booking reference <Figure variant="caption">{booking.ref}</Figure> · Demo booking — no payment taken
-            </T>
-          </View>
-          <RowSeparator />
+        <T variant="body" style={styles.stayTitle}>
+          {stay.title}
+        </T>
+        <T variant="caption" muted style={styles.refLine}>
+          Booking reference <Figure variant="caption">{booking.ref}</Figure> · Demo booking — no payment taken
+        </T>
+        <Ruled>
           <DetailRow label="Check-in" value={formatDate(checkIn)} />
-          <RowSeparator />
           <DetailRow label="Check-out" value={formatDate(checkOut)} />
-          <RowSeparator />
           <DetailRow label="Guests" value={`${booking.guests}`} />
-          <RowSeparator />
           <DetailRow
             label={`${booking.nights} nights × nightly rate`}
             value={price(booking.nightlyUSD * booking.nights)}
           />
-          <RowSeparator />
           <DetailRow label="Cleaning fee" value={price(booking.cleaningFeeUSD)} />
-          <RowSeparator />
           <DetailRow label="Service fee" value={price(booking.serviceFeeUSD)} />
-          <RowSeparator />
           <DetailRow label="Total" value={price(booking.totalUSD)} strong />
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
         <SectionTitle>Your host</SectionTitle>
-        <ListCard>
-          <View style={styles.hostRow}>
-            <Avatar name={stay.hostName} source={stay.hostImage} size="md" isDark={darkMode} />
-            <View style={styles.flex}>
-              <T variant="body">{stay.hostName}</T>
-              <T variant="caption" muted>
-                Hosting since {stay.hostSince}
-              </T>
-            </View>
-            <Button
-              isDark={darkMode}
-              size="sm"
-              accessibilityLabel={`Message ${stay.hostName}`}
-              onPress={() => router.push("/templates/travel/(tabs)/messages")}
-            >
-              Message
-            </Button>
+        <View style={styles.hostRow}>
+          <Avatar name={stay.hostName} source={stay.hostImage} size="md" isDark={darkMode} />
+          <View style={styles.flex}>
+            <T variant="body">{stay.hostName}</T>
+            <T variant="caption" muted>
+              Hosting since {stay.hostSince}
+            </T>
           </View>
-        </ListCard>
+          <Button
+            isDark={darkMode}
+            size="sm"
+            accessibilityLabel={`Message ${stay.hostName}`}
+            onPress={() => router.push("/templates/travel/(tabs)/messages")}
+          >
+            Message
+          </Button>
+        </View>
       </View>
 
       <Button
         isDark={darkMode}
+        variant="filled"
+        tint={accent(darkMode)}
         accessibilityLabel="View the stay"
         onPress={() => router.push(`/templates/travel/stay/${stay.id}`)}
       >
@@ -142,7 +134,7 @@ export default function TripDetailScreen() {
             isDark={darkMode}
             accessibilityLabel="Cancel this booking"
             onPress={() => setConfirmingCancel(true)}
-            textStyle={{ color: darkMode ? "#d97762" : "#b3402a" }}
+            textStyle={{ color: danger(darkMode) }}
           >
             Cancel booking
           </Button>
@@ -200,14 +192,13 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontFamily: SERIF },
   center: { textAlign: "center" },
   strong: { fontWeight: "600" },
-  inner: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8, gap: 4 },
   stayTitle: { fontWeight: "600" },
+  refLine: { marginTop: 4, marginBottom: 12 },
   detailRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
-  hostRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
+  hostRow: { flexDirection: "row", alignItems: "center", gap: 12 },
 });
