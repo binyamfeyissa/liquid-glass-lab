@@ -1,13 +1,13 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Card, Switch } from "glacia-native";
+import { Avatar, Button, Switch } from "glacia-native";
 
 import { useTally } from "./state";
 import {
   Figure,
-  ListCard,
   RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   T,
@@ -19,7 +19,8 @@ export default function RecurringScreen() {
 
   return (
     <Screen title="Recurring" subtitle="Fixed bills and subscriptions">
-      <Card isDark={tally.darkMode} padding={24}>
+      {/* Monthly total, open on the backdrop. */}
+      <View>
         <T variant="label" muted>
           Monthly recurring
         </T>
@@ -34,11 +35,11 @@ export default function RecurringScreen() {
           {activeCount} of {tally.recurring.length} items active ·{" "}
           {tally.format(tally.recurringTotal * 12)} a year
         </Figure>
-      </Card>
+      </View>
 
       <View>
         <SectionTitle>Items</SectionTitle>
-        <ListCard>
+        <Ruled>
           {tally.recurring.map((item, i) => (
             <React.Fragment key={item.id}>
               {i > 0 ? <RowSeparator /> : null}
@@ -83,7 +84,7 @@ export default function RecurringScreen() {
               </View>
             </React.Fragment>
           ))}
-        </ListCard>
+        </Ruled>
       </View>
 
       <T variant="caption" muted style={styles.foot}>
@@ -109,7 +110,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
   },
   rowText: { flex: 1, gap: 4 },

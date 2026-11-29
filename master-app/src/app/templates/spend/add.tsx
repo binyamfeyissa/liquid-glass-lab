@@ -16,10 +16,11 @@ import {
   useTally,
   type Category,
 } from "./state";
-import { ListCard, Screen, SectionTitle, T, dayLabel, shiftDay } from "./ui";
+import { Ruled, Screen, SectionTitle, T, dayLabel, shiftDay, usePalette } from "./ui";
 
 export default function AddExpenseScreen() {
   const tally = useTally();
+  const palette = usePalette();
   const [typeIndex, setTypeIndex] = useState(0); // 0 = expense, 1 = income
   const [amount, setAmount] = useState("");
   const [amountError, setAmountError] = useState<string | undefined>();
@@ -113,7 +114,7 @@ export default function AddExpenseScreen() {
 
       <View>
         <SectionTitle>Date</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.dateRow}>
             <View style={styles.dateText}>
               <T variant="body">{dayLabel(date)}</T>
@@ -132,7 +133,7 @@ export default function AddExpenseScreen() {
               isDark={tally.darkMode}
             />
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <Field label="Note (optional)" isDark={tally.darkMode}>
@@ -145,7 +146,7 @@ export default function AddExpenseScreen() {
         />
       </Field>
 
-      <Button isDark={tally.darkMode} accessibilityLabel="Save" variant="filled" size="lg" onPress={save}>{`Save ${isExpense ? "expense" : "income"}`}</Button>
+      <Button isDark={tally.darkMode} accessibilityLabel="Save" variant="filled" size="lg" tint={palette.accent} onPress={save}>{`Save ${isExpense ? "expense" : "income"}`}</Button>
       <Button isDark={tally.darkMode} accessibilityLabel="Cancel" variant="ghost" onPress={() => router.back()}>
         Cancel
       </Button>
@@ -163,7 +164,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 16,
   },
   dateText: { flex: 1 },

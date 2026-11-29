@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Avatar, Card, SegmentedControl } from "glacia-native";
+import { Avatar, SegmentedControl } from "glacia-native";
 
 import { CATEGORY_IMAGES, CURRENT_MONTH, MONTHS, monthKeyOf, useTally } from "../state";
 import {
   CategoryBar,
   Figure,
-  ListCard,
+  Ruled,
   Screen,
   SectionTitle,
   T,
@@ -65,60 +65,58 @@ export default function InsightsScreen() {
         accessibilityLabel="Month"
       />
 
-      {/* One ledger line: spent, came in, per day */}
-      <Card isDark={tally.darkMode} padding={20}>
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryCell}>
-            <T variant="label" muted>
-              Spent
-            </T>
-            <Figure
-              variant="body"
-              numberOfLines={1}
-              style={styles.summaryValue}
-            >
-              {tally.format(spent)}
-            </Figure>
-          </View>
-          <View style={styles.summaryCell}>
-            <T variant="label" muted>
-              Came in
-            </T>
-            <Figure
-              variant="body"
-              numberOfLines={1}
-              style={[styles.summaryValue, { color: palette.accent }]}
-            >
-              {tally.format(income)}
-            </Figure>
-          </View>
-          <View style={styles.summaryCell}>
-            <T variant="label" muted>
-              Per day
-            </T>
-            <Figure
-              variant="body"
-              numberOfLines={1}
-              style={styles.summaryValue}
-            >
-              {tally.format(dailyAverage)}
-            </Figure>
-          </View>
+      {/* One open ledger line: spent, came in, per day. */}
+      <View style={styles.summaryRow}>
+        <View style={styles.summaryCell}>
+          <T variant="label" muted>
+            Spent
+          </T>
+          <Figure
+            variant="body"
+            numberOfLines={1}
+            style={styles.summaryValue}
+          >
+            {tally.format(spent)}
+          </Figure>
         </View>
-      </Card>
+        <View style={styles.summaryCell}>
+          <T variant="label" muted>
+            Came in
+          </T>
+          <Figure
+            variant="body"
+            numberOfLines={1}
+            style={[styles.summaryValue, { color: palette.accent }]}
+          >
+            {tally.format(income)}
+          </Figure>
+        </View>
+        <View style={styles.summaryCell}>
+          <T variant="label" muted>
+            Per day
+          </T>
+          <Figure
+            variant="body"
+            numberOfLines={1}
+            style={styles.summaryValue}
+          >
+            {tally.format(dailyAverage)}
+          </Figure>
+        </View>
+      </View>
 
       <View>
         <SectionTitle>{month.label} by week</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.weekWrap}>
             <WeekBars weeks={weeks} />
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
         <SectionTitle>Categories</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.bars}>
             {categories.map((c) => (
               <CategoryBar
@@ -130,13 +128,13 @@ export default function InsightsScreen() {
               />
             ))}
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       {biggest ? (
         <View>
           <SectionTitle>Biggest expense</SectionTitle>
-          <ListCard>
+          <Ruled>
             <View style={styles.biggestRow}>
               <Avatar name={biggest.category} source={CATEGORY_IMAGES[biggest.category]} size="lg" isDark={tally.darkMode} />
               <View style={styles.biggestText}>
@@ -148,7 +146,7 @@ export default function InsightsScreen() {
               </View>
               <Figure variant="heading">{tally.format(-biggest.amount)}</Figure>
             </View>
-          </ListCard>
+          </Ruled>
         </View>
       ) : null}
 
@@ -168,13 +166,12 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: "row", gap: 12 },
   summaryCell: { flex: 1 },
   summaryValue: { marginTop: 4 },
-  weekWrap: { padding: 16 },
-  bars: { padding: 16, gap: 16 },
+  weekWrap: { paddingVertical: 4 },
+  bars: { gap: 16 },
   biggestRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
   },
   biggestText: { flex: 1 },

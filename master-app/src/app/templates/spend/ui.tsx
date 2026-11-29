@@ -12,7 +12,6 @@ import {
 import {
   colors,
   Avatar,
-  Card,
   Progress,
   SegmentedControl,
   Separator,
@@ -92,14 +91,22 @@ export function Figure({ style, ...rest }: TextProps) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Palette — one teal accent (ledger ink), one toned red.             */
+/*  Palette — one teal accent (ledger ink), one toned red for money    */
+/*  out / over budget, one restrained amber for near-limit states.     */
+/*  Status is never colour alone: every coloured value travels with    */
+/*  a word ("Over by", "Near limit", "On track").                      */
 /* ------------------------------------------------------------------ */
 
 export function usePalette() {
   const { darkMode } = useTally();
   return darkMode
-    ? { accent: "#3cab9b", danger: "#d97762" }
-    : { accent: "#0e6e62", danger: "#b3402a" };
+    ? { accent: "#3cab9b", danger: "#d97762", warn: "#d9a441" }
+    : { accent: "#0e6e62", danger: "#b3402a", warn: "#9a6d1d" };
+}
+
+/** Small status dot — always paired with a word, never alone. */
+export function Dot({ color }: { color: string }) {
+  return <View style={[styles.dot, { backgroundColor: color }]} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -201,6 +208,10 @@ export function Screen({
 
 /* ------------------------------------------------------------------ */
 /*  List vocabulary shared by the screens.                             */
+/*  The ledger is open: rows sit on the backdrop, separated by         */
+/*  full-bleed hairlines. Glass appears only in the floating TabBar    */
+/*  and the sheets — never around a section, a transaction, or a       */
+/*  summary.                                                           */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -211,24 +222,20 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
+/** An open ruled list: plain rows on the backdrop, no card, no glass. */
+export function Ruled({
   children,
   style,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { darkMode } = useTally();
-  return (
-    <Card isDark={darkMode} padding={8} style={style}>
-      {children}
-    </Card>
-  );
+  return <View style={style}>{children}</View>;
 }
 
 export function RowSeparator() {
   const { darkMode } = useTally();
-  return <Separator isDark={darkMode} inset={16} />;
+  return <Separator isDark={darkMode} inset={0} />;
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -373,7 +380,9 @@ export function CategoryBar({
 /* ------------------------------------------------------------------ */
 /*  WeekBars — weekly totals as plain Views (the package has no        */
 /*  charts). Heights are relative to the biggest week; the biggest     */
-/*  week carries the accent, the rest are neutral steps.               */
+/*  week carries the accent, the rest are neutral steps. The scale     */
+/*  is named outright underneath so the bars can be read, not just     */
+/*  admired.                                                           */
 /* ------------------------------------------------------------------ */
 
 export function WeekBars({
@@ -385,31 +394,36 @@ export function WeekBars({
   const palette = usePalette();
   const max = Math.max(...weeks.map((w) => w.amount), 0);
   return (
-    <View style={styles.weekBars}>
-      {weeks.map((w) => (
-        <View key={w.label} style={styles.weekCol}>
-          <Figure variant="caption" muted>
-            {w.amount > 0 ? tally.format(w.amount) : "—"}
-          </Figure>
-          <View
-            style={[
-              styles.weekBar,
-              {
-                height: max > 0 ? Math.max(6, Math.round((w.amount / max) * 96)) : 6,
-                backgroundColor:
-                  w.amount === max && max > 0
-                    ? palette.accent
-                    : tally.darkMode
-                      ? "rgba(237,237,237,0.28)"
-                      : "rgba(31,27,22,0.22)",
-              },
-            ]}
-          />
-          <T variant="caption" muted>
-            {w.label}
-          </T>
-        </View>
-      ))}
+    <View>
+      <View style={styles.weekBars}>
+        {weeks.map((w) => (
+          <View key={w.label} style={styles.weekCol}>
+            <Figure variant="caption" muted>
+              {w.amount > 0 ? tally.format(w.amount) : "—"}
+            </Figure>
+            <View
+              style={[
+                styles.weekBar,
+                {
+                  height: max > 0 ? Math.max(6, Math.round((w.amount / max) * 96)) : 6,
+                  backgroundColor:
+                    w.amount === max && max > 0
+                      ? palette.accent
+                      : tally.darkMode
+                        ? "rgba(237,237,237,0.28)"
+                        : "rgba(31,27,22,0.22)",
+                },
+              ]}
+            />
+            <T variant="caption" muted>
+              {w.label}
+            </T>
+          </View>
+        ))}
+      </View>
+      <T variant="caption" muted style={styles.weekScale}>
+        Weekly totals · scale 0 – {tally.format(max)}
+      </T>
     </View>
   );
 }
@@ -418,6 +432,12 @@ const styles = StyleSheet.create({
   figure: {
     fontFamily: MONO,
     fontVariant: ["tabular-nums"],
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
   },
   screen: {
     flex: 1,
@@ -436,13 +456,11 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     marginBottom: 8,
-    marginLeft: 4,
   },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 16,
   },
   settingText: {
@@ -458,7 +476,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
     borderRadius: 12,
   },
@@ -469,7 +486,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
     borderRadius: 12,
   },
@@ -495,5 +511,8 @@ const styles = StyleSheet.create({
   weekBar: {
     width: "70%",
     borderRadius: 6,
+  },
+  weekScale: {
+    marginTop: 12,
   },
 });
