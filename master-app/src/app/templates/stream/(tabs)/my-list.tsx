@@ -19,7 +19,7 @@ import {
 import { useStream } from "../state";
 import {
   Figure,
-  ListCard,
+  Ruled,
   RowSeparator,
   Screen,
   SectionTitle,
@@ -86,7 +86,7 @@ export default function MyListScreen() {
       <View>
         <SectionTitle>Saved titles</SectionTitle>
         {saved.length > 0 ? (
-          <ListCard>
+          <Ruled>
             {saved.map((title, i) => (
               <View key={title.id}>
                 {i > 0 ? <RowSeparator /> : null}
@@ -106,7 +106,7 @@ export default function MyListScreen() {
                 />
               </View>
             ))}
-          </ListCard>
+          </Ruled>
         ) : (
           <View style={styles.empty}>
             <T variant="heading">Your list is empty</T>
@@ -130,7 +130,7 @@ export default function MyListScreen() {
       {/* Downloads */}
       <View>
         <SectionTitle>Downloads</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.storageHead}>
             <Figure variant="body">
               {formatSize(stream.downloadedSizeMB)} on this device
@@ -197,7 +197,7 @@ export default function MyListScreen() {
               or on any episode to keep it on this device.
             </T>
           ) : null}
-        </ListCard>
+        </Ruled>
       </View>
     </Screen>
   );

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Button, Progress } from "glacia-native";
 
@@ -17,8 +17,18 @@ import {
 import { useStream } from "../state";
 import { Artwork, Figure, Screen, SectionTitle, T, TitleCard, accentColor } from "../ui";
 
-/** A horizontal rail of poster cards under a section heading. */
-function Rail({ heading, titles }: { heading: string; titles: Title[] }) {
+/** A horizontal rail of poster cards under a section heading. The
+ *  Trending rail runs wide 16:9 cuts; the genre rails run 2:3 posters,
+ *  so the collections do not all read as the same row of cards. */
+function Rail({
+  heading,
+  titles,
+  wide,
+}: {
+  heading: string;
+  titles: Title[];
+  wide?: boolean;
+}) {
   if (titles.length === 0) return null;
   return (
     <View>
@@ -29,7 +39,12 @@ function Rail({ heading, titles }: { heading: string; titles: Title[] }) {
         contentContainerStyle={styles.rail}
       >
         {titles.map((title) => (
-          <TitleCard key={title.id} title={title} />
+          <TitleCard
+            key={title.id}
+            title={title}
+            width={wide ? 218 : 118}
+            aspect={wide ? "wide" : "poster"}
+          />
         ))}
       </ScrollView>
     </View>
@@ -40,6 +55,11 @@ export default function HomeScreen() {
   const stream = useStream();
   const router = useRouter();
   const { darkMode } = stream;
+  const { width: windowWidth } = useWindowDimensions();
+  // The hero fills the content width (screen minus the 24pt margins) in
+  // a true 16:9 cut, so the artwork — not the chrome — is the screen.
+  const heroWidth = windowWidth - 48;
+  const heroHeight = Math.round((heroWidth * 9) / 16);
 
   const visible = TITLES.filter((t) => visibleUnder(t, stream.maturity));
   const featured = visible.find((t) => t.featured) ?? visible[0];
@@ -50,10 +70,7 @@ export default function HomeScreen() {
     .sort((a, b) => (a.trendingRank ?? 99) - (b.trendingRank ?? 99));
 
   return (
-    <Screen belowTabBar
-      title="Lumen Play"
-      subtitle="Featured title, continue watching and genre rails"
-    >
+    <Screen belowTabBar title="Lumen Play" subtitle="Films and series">
       {/* Featured hero */}
       {featured && featuredResume ? (
         <View>
@@ -65,8 +82,8 @@ export default function HomeScreen() {
             <Artwork
               name={featured.name}
               colors={featured.colors}
-              width={342}
-              height={204}
+              width={heroWidth}
+              height={heroHeight}
               radius={20}
               image={featured.image}
             />
@@ -80,13 +97,14 @@ export default function HomeScreen() {
               ? formatRuntime(featured.duration ?? 0)
               : `${featured.seasons?.length ?? 1} Seasons`}
           </Figure>
-          <T variant="body" muted numberOfLines={3} style={styles.heroSynopsis}>
+          <T variant="body" muted numberOfLines={2} style={styles.heroSynopsis}>
             {featured.synopsis}
           </T>
           <View style={styles.heroActions}>
             <Button
               accessibilityLabel={`${featuredResume.verb} ${featured.name}`}
               variant="filled"
+              tint={accentColor(stream.backdrop)}
               isDark={darkMode}
               onPress={() => {
                 stream.playTitle(featured);
@@ -173,7 +191,7 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
-      <Rail heading="Trending now" titles={trending} />
+      <Rail heading="Trending now" titles={trending} wide />
 
       {RAIL_GENRES.map((genre) => (
         <Rail
@@ -196,7 +214,7 @@ const styles = StyleSheet.create({
   },
   heroSynopsis: {
     marginTop: 8,
-    lineHeight: 21,
+    lineHeight: 22,
   },
   heroActions: {
     flexDirection: "row",

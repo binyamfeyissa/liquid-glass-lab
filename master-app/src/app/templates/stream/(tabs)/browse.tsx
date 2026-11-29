@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { Chip, Input, SegmentedControl } from "glacia-native";
 
 import { GENRES, TITLES, visibleUnder } from "../data";
 import { useStream } from "../state";
-import { ListCard, RowSeparator, Screen, T, TitleRow } from "../ui";
+import { Screen, T, TitleCard } from "../ui";
 
 const KIND_SEGMENTS = ["All", "Movies", "Series"];
 
@@ -14,6 +14,10 @@ export default function BrowseScreen() {
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("All");
   const [kindIndex, setKindIndex] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+  // Two poster columns across the content width (screen minus the 24pt
+  // margins), 12pt gutter between them.
+  const colWidth = Math.floor((windowWidth - 48 - 12) / 2);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -74,14 +78,11 @@ export default function BrowseScreen() {
       </T>
 
       {results.length > 0 ? (
-        <ListCard>
-          {results.map((title, i) => (
-            <View key={title.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <TitleRow title={title} />
-            </View>
+        <View style={styles.grid}>
+          {results.map((title) => (
+            <TitleCard key={title.id} title={title} width={colWidth} />
           ))}
-        </ListCard>
+        </View>
       ) : (
         <View style={styles.empty}>
           <T variant="heading">Nothing matches</T>
@@ -98,6 +99,11 @@ const styles = StyleSheet.create({
   chips: {
     gap: 8,
     paddingRight: 8,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
   },
   empty: {
     alignItems: "center",
