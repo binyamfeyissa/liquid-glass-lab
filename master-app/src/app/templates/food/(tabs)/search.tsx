@@ -5,7 +5,7 @@ import { Chip, Input } from "glacia-native";
 import { useFood } from "../state";
 import { ALL_ITEMS, RECENT_SEARCHES, RESTAURANTS } from "../data";
 import { MenuItemRow, RestaurantRow } from "../cards";
-import { ListCard, RowSeparator, Screen, SectionTitle, T } from "../ui";
+import { OpenList, Screen, SectionTitle, T } from "../ui";
 
 export default function SearchScreen() {
   const food = useFood();
@@ -71,30 +71,27 @@ export default function SearchScreen() {
           {restaurantResults.length > 0 ? (
             <View>
               <SectionTitle>Restaurants</SectionTitle>
-              <View style={styles.stack}>
+              <OpenList>
                 {restaurantResults.map((r) => (
                   <RestaurantRow key={r.id} restaurant={r} />
                 ))}
-              </View>
+              </OpenList>
             </View>
           ) : null}
 
           {dishResults.length > 0 ? (
             <View>
               <SectionTitle>Dishes</SectionTitle>
-              <ListCard>
-                {dishResults.map(({ restaurant, item }, i) => (
-                  <React.Fragment key={item.id}>
-                    {i > 0 ? <RowSeparator /> : null}
-                    <View>
-                      <MenuItemRow restaurant={restaurant} item={item} />
-                      <T variant="caption" muted style={styles.dishFrom}>
-                        at {restaurant.name}
-                      </T>
-                    </View>
-                  </React.Fragment>
+              <OpenList>
+                {dishResults.map(({ restaurant, item }) => (
+                  <View key={item.id}>
+                    <MenuItemRow restaurant={restaurant} item={item} />
+                    <T variant="caption" muted style={styles.dishFrom}>
+                      at {restaurant.name}
+                    </T>
+                  </View>
                 ))}
-              </ListCard>
+              </OpenList>
             </View>
           ) : null}
 
@@ -119,9 +116,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   hint: { marginTop: 16 },
-  stack: { gap: 12 },
   dishFrom: {
-    paddingLeft: 16,
     paddingBottom: 12,
   },
   empty: {

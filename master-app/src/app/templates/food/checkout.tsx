@@ -12,6 +12,7 @@ import {
   RowSeparator,
   SectionTitle,
   T,
+  accentColor,
   money,
   positiveColor,
 } from "./ui";
@@ -76,6 +77,7 @@ export default function CheckoutScreen() {
           isDark={food.darkMode}
           accessibilityLabel="Browse restaurants"
           variant="filled"
+          tint={accentColor(food.backdrop)}
           onPress={() => router.replace("/templates/food/(tabs)")}
           style={styles.emptyButton}
         >
@@ -169,64 +171,62 @@ export default function CheckoutScreen() {
           </ListCard>
         </View>
 
-        {/* Summary */}
+        {/* Summary — an open receipt, hairline rule above the total */}
         <View>
           <SectionTitle>Order summary</SectionTitle>
-          <ListCard>
-            <View style={styles.summaryPad}>
-              <T variant="label" muted>
-                {restaurant?.name}
+          <View style={styles.summaryPad}>
+            <T variant="label" muted>
+              {restaurant?.name}
+            </T>
+            {food.cartLines.map((line) => (
+              <View key={line.item.id} style={styles.summaryRow}>
+                <T variant="body" muted style={styles.flex1}>
+                  {line.qty} × {line.item.name}
+                </T>
+                <T variant="body" style={styles.figure}>
+                  {money(line.item.price * line.qty)}
+                </T>
+              </View>
+            ))}
+          </View>
+          <RowSeparator />
+          <View style={styles.summaryPad}>
+            <View style={styles.summaryRow}>
+              <T variant="body" muted>
+                Subtotal
               </T>
-              {food.cartLines.map((line) => (
-                <View key={line.item.id} style={styles.summaryRow}>
-                  <T variant="body" muted style={styles.flex1}>
-                    {line.qty} × {line.item.name}
-                  </T>
-                  <T variant="body" style={styles.figure}>
-                    {money(line.item.price * line.qty)}
-                  </T>
-                </View>
-              ))}
+              <T variant="body" style={styles.figure}>
+                {money(food.cartSubtotal)}
+              </T>
             </View>
-            <RowSeparator />
-            <View style={styles.summaryPad}>
+            {food.promoDiscount > 0 ? (
               <View style={styles.summaryRow}>
                 <T variant="body" muted>
-                  Subtotal
+                  Promo (FORK10)
                 </T>
-                <T variant="body" style={styles.figure}>
-                  {money(food.cartSubtotal)}
-                </T>
-              </View>
-              {food.promoDiscount > 0 ? (
-                <View style={styles.summaryRow}>
-                  <T variant="body" muted>
-                    Promo (FORK10)
-                  </T>
-                  <T
-                    variant="body"
-                    style={[styles.figure, { color: positiveColor(food.darkMode) }]}
-                  >
-                    −{money(food.promoDiscount)}
-                  </T>
-                </View>
-              ) : null}
-              <View style={styles.summaryRow}>
-                <T variant="body" muted>
-                  Delivery
-                </T>
-                <T variant="body" style={styles.figure}>
-                  {deliveryFee === 0 ? "Free" : money(deliveryFee)}
+                <T
+                  variant="body"
+                  style={[styles.figure, { color: positiveColor(food.darkMode) }]}
+                >
+                  −{money(food.promoDiscount)}
                 </T>
               </View>
-              <View style={styles.summaryRow}>
-                <T variant="heading">Total</T>
-                <T variant="heading" style={styles.figure}>
-                  {money(total)}
-                </T>
-              </View>
+            ) : null}
+            <View style={styles.summaryRow}>
+              <T variant="body" muted>
+                Delivery
+              </T>
+              <T variant="body" style={styles.figure}>
+                {deliveryFee === 0 ? "Free" : money(deliveryFee)}
+              </T>
             </View>
-          </ListCard>
+            <View style={styles.summaryRow}>
+              <T variant="heading">Total</T>
+              <T variant="heading" style={styles.figure}>
+                {money(total)}
+              </T>
+            </View>
+          </View>
         </View>
       </ScrollView>
 
@@ -236,6 +236,7 @@ export default function CheckoutScreen() {
           accessibilityLabel={`Place order, ${money(total)}`}
           variant="filled"
           size="lg"
+          tint={accentColor(food.backdrop)}
           onPress={placeOrder}
         >{`Place order · ${money(total)}`}</Button>
       </View>
@@ -262,7 +263,6 @@ const styles = StyleSheet.create({
   streetField: { marginTop: 12 },
   summaryPad: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 8,
   },
   summaryRow: {

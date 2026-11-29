@@ -9,6 +9,7 @@ import {
   BackdropControl,
   ListCard,
   NavRow,
+  OpenList,
   RowSeparator,
   Screen,
   SectionTitle,
@@ -67,9 +68,11 @@ export default function ProfileScreen() {
             Tap the heart on any restaurant to keep it here
           </T>
         ) : (
-          favouriteRestaurants.map((r) => (
-            <RestaurantCard key={r.id} restaurant={r} />
-          ))
+          <OpenList>
+            {favouriteRestaurants.map((r) => (
+              <RestaurantCard key={r.id} restaurant={r} />
+            ))}
+          </OpenList>
         )}
       </View>
 

@@ -25,6 +25,7 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
+import ShoppingBasket01Icon from "@hugeicons/core-free-icons/ShoppingBasket01Icon";
 import { useFood, type BackdropMode } from "./state";
 import type { Restaurant } from "./data";
 
@@ -220,6 +221,25 @@ export function RowSeparator() {
   return <Separator isDark={darkMode} inset={16} />;
 }
 
+/**
+ * OpenList — an open list: rows separated by hairlines, no Card around
+ * them. For content lists (restaurants, dishes, cart lines, orders, the
+ * tracking timeline) where a Card per item would be repetitive.
+ */
+export function OpenList({ children }: { children: ReactNode }) {
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <RowSeparator /> : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
+  );
+}
+
 /** A label + optional description on the left, a control on the right. */
 export function SettingRow({
   title,
@@ -298,15 +318,18 @@ export function RestaurantVisual({
   restaurant,
   height = 120,
   initialSize = 52,
+  radius = 16,
 }: {
   restaurant: Restaurant;
   height?: number;
   initialSize?: number;
+  /** Corner radius — 0 for a full-bleed hero, 20 for the featured hero. */
+  radius?: number;
 }) {
   const [base] = restaurant.colors;
   return (
     <View
-      style={[styles.visual, { height, backgroundColor: base }]}
+      style={[styles.visual, { height, backgroundColor: base, borderRadius: radius }]}
       accessibilityElementsHidden
       importantForAccessibility="no"
     >
@@ -329,10 +352,27 @@ export function RestaurantVisual({
 }
 
 /** Small square version of the visual, for list rows. */
-export function RestaurantThumb({ restaurant }: { restaurant: Restaurant }) {
+export function RestaurantThumb({
+  restaurant,
+  size = 56,
+}: {
+  restaurant: Restaurant;
+  /** Tile size — 96 for the open list rows, 64 for search results. */
+  size?: number;
+}) {
   const [base] = restaurant.colors;
   return (
-    <View style={[styles.thumb, { backgroundColor: base }]}>
+    <View
+      style={[
+        styles.thumb,
+        {
+          width: size,
+          height: size,
+          backgroundColor: base,
+          borderRadius: size >= 96 ? 16 : 12,
+        },
+      ]}
+    >
       {restaurant.image ? (
         <Image
           source={restaurant.image}
@@ -364,9 +404,11 @@ export function CartButton() {
         isDark={darkMode}
         size="lg"
         icon={
-          <T variant="caption" style={styles.cartLabel}>
-            Cart
-          </T>
+          <HugeiconsIcon
+            icon={ShoppingBasket01Icon}
+            size={22}
+            color={colors[darkMode ? "dark" : "light"].foreground}
+          />
         }
       />
       {cartCount > 0 ? (
@@ -515,7 +557,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   cartWrap: { position: "relative" },
-  cartLabel: { fontWeight: "600" },
   cartBadge: {
     position: "absolute",
     top: -4,

@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Chip } from "glacia-native";
+import { colors, Chip } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ChevronDownIcon from "@hugeicons/core-free-icons/ChevronDownIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 
 import { useFood } from "../state";
 import { CATEGORIES, FEATURED_ID, RESTAURANTS, restaurantById } from "../data";
 import { RestaurantCard } from "../cards";
-import { CartButton, SectionTitle, T } from "../ui";
+import { CartButton, OpenList, SectionTitle, T } from "../ui";
 
 export default function HomeScreen() {
   const food = useFood();
@@ -40,9 +43,16 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel="Change delivery address"
           >
-            <T variant="heading" numberOfLines={1}>
-              {food.addresses[0].label} — {food.addresses[0].line} ⌄
-            </T>
+            <View style={styles.addressRow}>
+              <T variant="heading" numberOfLines={1} style={styles.flex1}>
+                {food.addresses[0].label} — {food.addresses[0].line}
+              </T>
+              <HugeiconsIcon
+                icon={ChevronDownIcon}
+                size={18}
+                color={colors[food.darkMode ? "dark" : "light"].muted}
+              />
+            </View>
           </Pressable>
         </View>
         <CartButton />
@@ -66,9 +76,16 @@ export default function HomeScreen() {
           pressed && { opacity: 0.8 },
         ]}
       >
-        <T variant="body" muted>
-          Search restaurants and dishes
-        </T>
+        <View style={styles.searchInner}>
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={20}
+            color={colors[food.darkMode ? "dark" : "light"].muted}
+          />
+          <T variant="body" muted>
+            Search restaurants and dishes
+          </T>
+        </View>
       </Pressable>
 
       {/* Category filter */}
@@ -92,14 +109,14 @@ export default function HomeScreen() {
 
       {/* Featured restaurant */}
       {category === "All" && featured ? (
-        <View>
+        <View style={styles.section}>
           <SectionTitle>Featured</SectionTitle>
           <RestaurantCard restaurant={featured} featured />
         </View>
       ) : null}
 
       {/* Restaurant list */}
-      <View>
+      <View style={styles.section}>
         <SectionTitle>
           {category === "All" ? "Near you" : `${category} near you`}
         </SectionTitle>
@@ -108,7 +125,11 @@ export default function HomeScreen() {
             Nothing here yet — try another category
           </T>
         ) : (
-          visible.map((r) => <RestaurantCard key={r.id} restaurant={r} />)
+          <OpenList>
+            {visible.map((r) => (
+              <RestaurantCard key={r.id} restaurant={r} />
+            ))}
+          </OpenList>
         )}
       </View>
     </ScrollView>
@@ -128,6 +149,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  addressRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 2,
+  },
+  searchInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  section: { marginTop: 24 },
   searchField: {
     marginTop: 20,
     borderRadius: 12,

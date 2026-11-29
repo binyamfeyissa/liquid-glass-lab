@@ -6,9 +6,9 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import Tick01Icon from "@hugeicons/core-free-icons/Tick01Icon";
 import { ORDER_STEPS, useFood } from "./state";
 import {
-  ListCard,
   MONO,
   Meta,
+  OpenList,
   RowSeparator,
   SectionTitle,
   T,
@@ -45,6 +45,7 @@ export default function TrackingScreen() {
           isDark={food.darkMode}
           accessibilityLabel="Browse restaurants"
           variant="filled"
+          tint={accentColor(food.backdrop)}
           onPress={() => router.replace("/templates/food/(tabs)")}
           style={styles.emptyButton}
         >
@@ -79,134 +80,130 @@ export default function TrackingScreen() {
         <View style={styles.progressBlock}>
           <Progress
             value={progress}
+            tint={accentColor(food.backdrop)}
             isDark={food.darkMode}
             accessibilityLabel={`Order progress: ${ORDER_STEPS[order.statusIndex]}`}
           />
         </View>
 
-        {/* Step timeline */}
-        <ListCard>
+        {/* Step timeline — open rows, no card box */}
+        <OpenList>
           {ORDER_STEPS.map((step, i) => {
             const done = i < order.statusIndex;
             const current = i === order.statusIndex;
             const accent = accentColor(food.backdrop);
             return (
-              <React.Fragment key={step}>
-                {i > 0 ? <RowSeparator /> : null}
-                <View style={styles.stepRow}>
-                  <View
-                    style={[
-                      styles.stepIcon,
-                      {
-                        backgroundColor: done || current
-                          ? accent
-                          : food.darkMode
-                            ? "rgba(255,255,255,0.10)"
-                            : "rgba(0,0,0,0.06)",
-                      },
-                    ]}
-                  >
-                    {done || (delivered && current) ? (
-                      <HugeiconsIcon icon={Tick01Icon} size={16} color="#FFFFFF" />
-                    ) : (
-                      <T
-                        variant="body"
-                        muted={!current}
-                        style={current ? styles.stepGlyphOn : undefined}
-                      >
-                        {i + 1}
-                      </T>
-                    )}
-                  </View>
-                  <View style={styles.flex1}>
-                    <T variant="body" style={current ? styles.stepCurrent : undefined}>
-                      {step}
+              <View key={step} style={styles.stepRow}>
+                <View
+                  style={[
+                    styles.stepIcon,
+                    {
+                      backgroundColor: done || current
+                        ? accent
+                        : food.darkMode
+                          ? "rgba(255,255,255,0.10)"
+                          : "rgba(0,0,0,0.06)",
+                    },
+                  ]}
+                >
+                  {done || (delivered && current) ? (
+                    <HugeiconsIcon icon={Tick01Icon} size={16} color="#FFFFFF" />
+                  ) : (
+                    <T
+                      variant="body"
+                      muted={!current}
+                      style={current ? styles.stepGlyphOn : undefined}
+                    >
+                      {i + 1}
                     </T>
-                    <T variant="caption" muted>
-                      {done
-                        ? "Done"
-                        : current
-                          ? order.restaurantName
-                          : "Up next"}
-                    </T>
-                  </View>
-                  {current && !delivered ? (
-                    <T variant="label" style={{ color: accent }}>
-                      Now
-                    </T>
-                  ) : null}
+                  )}
                 </View>
-              </React.Fragment>
+                <View style={styles.flex1}>
+                  <T variant="body" style={current ? styles.stepCurrent : undefined}>
+                    {step}
+                  </T>
+                  <T variant="caption" muted>
+                    {done
+                      ? "Done"
+                      : current
+                        ? order.restaurantName
+                        : "Up next"}
+                  </T>
+                </View>
+                {current && !delivered ? (
+                  <T variant="label" style={{ color: accent }}>
+                    Now
+                  </T>
+                ) : null}
+              </View>
             );
           })}
-        </ListCard>
+        </OpenList>
 
-        {/* Order summary */}
+        {/* Order summary — an open receipt */}
         <View>
           <SectionTitle>Order summary</SectionTitle>
-          <ListCard>
-            <View style={styles.summaryPad}>
-              {order.lines.map((line) => (
-                <View key={line.itemId} style={styles.summaryRow}>
-                  <T variant="body" muted style={styles.flex1}>
-                    {line.qty} × {line.name}
-                  </T>
-                  <T variant="body" style={styles.figure}>
-                    {money(line.price * line.qty)}
-                  </T>
-                </View>
-              ))}
-            </View>
-            <RowSeparator />
-            <View style={styles.summaryPad}>
-              <View style={styles.summaryRow}>
-                <T variant="body" muted>
-                  Subtotal
+          <View style={styles.summaryPad}>
+            {order.lines.map((line) => (
+              <View key={line.itemId} style={styles.summaryRow}>
+                <T variant="body" muted style={styles.flex1}>
+                  {line.qty} × {line.name}
                 </T>
                 <T variant="body" style={styles.figure}>
-                  {money(order.subtotal)}
+                  {money(line.price * line.qty)}
                 </T>
               </View>
-              {order.discount > 0 ? (
-                <View style={styles.summaryRow}>
-                  <T variant="body" muted>
-                    Promo (FORK10)
-                  </T>
-                  <T
-                    variant="body"
-                    style={[styles.figure, { color: positiveColor(food.darkMode) }]}
-                  >
-                    −{money(order.discount)}
-                  </T>
-                </View>
-              ) : null}
+            ))}
+          </View>
+          <RowSeparator />
+          <View style={styles.summaryPad}>
+            <View style={styles.summaryRow}>
+              <T variant="body" muted>
+                Subtotal
+              </T>
+              <T variant="body" style={styles.figure}>
+                {money(order.subtotal)}
+              </T>
+            </View>
+            {order.discount > 0 ? (
               <View style={styles.summaryRow}>
                 <T variant="body" muted>
-                  Delivery
+                  Promo (FORK10)
                 </T>
-                <T variant="body" style={styles.figure}>
-                  {order.deliveryFee === 0 ? "Free" : money(order.deliveryFee)}
-                </T>
-              </View>
-              <View style={styles.summaryRow}>
-                <T variant="heading">Total</T>
-                <T variant="heading" style={styles.figure}>
-                  {money(order.total)}
+                <T
+                  variant="body"
+                  style={[styles.figure, { color: positiveColor(food.darkMode) }]}
+                >
+                  −{money(order.discount)}
                 </T>
               </View>
-            </View>
-            <RowSeparator />
-            <View style={styles.summaryPad}>
-              <T variant="caption" muted>
-                Deliver to
+            ) : null}
+            <View style={styles.summaryRow}>
+              <T variant="body" muted>
+                Delivery
               </T>
-              <T variant="body">{order.addressLabel}</T>
-              <T variant="caption" muted style={styles.payLabel}>
-                Paid with
+              <T variant="body" style={styles.figure}>
+                {order.deliveryFee === 0 ? "Free" : money(order.deliveryFee)}
               </T>
-              <T variant="body">{order.paymentLabel}</T>
             </View>
-          </ListCard>
+            <View style={styles.summaryRow}>
+              <T variant="heading">Total</T>
+              <T variant="heading" style={styles.figure}>
+                {money(order.total)}
+              </T>
+            </View>
+          </View>
+          <RowSeparator />
+          <View style={styles.summaryPad}>
+            <T variant="caption" muted>
+              Deliver to
+            </T>
+            <T variant="body">{order.addressLabel}</T>
+            <T variant="caption" muted style={styles.payLabel}>
+              Paid with
+            </T>
+            <T variant="body">{order.paymentLabel}</T>
+          </View>
         </View>
       </ScrollView>
 
@@ -217,6 +214,7 @@ export default function TrackingScreen() {
             accessibilityLabel="Back to orders"
             variant="filled"
             size="lg"
+            tint={accentColor(food.backdrop)}
             onPress={() => router.replace("/templates/food/(tabs)/orders")}
           >
             Back to orders
@@ -254,7 +252,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   stepIcon: {
     width: 40,
@@ -267,7 +264,6 @@ const styles = StyleSheet.create({
   stepCurrent: { fontWeight: "600" },
   summaryPad: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 8,
   },
   summaryRow: {

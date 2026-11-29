@@ -10,12 +10,12 @@ import {
   BackButton,
   CartButton,
   FavouriteButton,
-  ListCard,
   Meta,
+  OpenList,
   RestaurantVisual,
-  RowSeparator,
   SectionTitle,
   T,
+  accentColor,
   money,
 } from "../ui";
 
@@ -58,9 +58,14 @@ export default function RestaurantScreen() {
           <CartButton />
         </View>
 
-        {/* Hero */}
+        {/* Hero — the photo bleeds edge to edge, the restaurant's face */}
         <View style={styles.heroWrap}>
-          <RestaurantVisual restaurant={restaurant} height={168} initialSize={72} />
+          <RestaurantVisual
+            restaurant={restaurant}
+            height={240}
+            initialSize={72}
+            radius={0}
+          />
           <View style={styles.heartOverlay}>
             <FavouriteButton restaurantId={restaurant.id} size="lg" />
           </View>
@@ -83,18 +88,15 @@ export default function RestaurantScreen() {
           </T>
         </View>
 
-        {/* Menu, grouped by section */}
+        {/* Menu, grouped by section — open rows, no card boxes */}
         {restaurant.menu.map((section) => (
           <View key={section.title} style={styles.section}>
             <SectionTitle>{section.title}</SectionTitle>
-            <ListCard>
-              {section.items.map((item, i) => (
-                <React.Fragment key={item.id}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <MenuItemRow restaurant={restaurant} item={item} />
-                </React.Fragment>
+            <OpenList>
+              {section.items.map((item) => (
+                <MenuItemRow key={item.id} restaurant={restaurant} item={item} />
               ))}
-            </ListCard>
+            </OpenList>
           </View>
         ))}
       </ScrollView>
@@ -107,6 +109,7 @@ export default function RestaurantScreen() {
             accessibilityLabel={`View cart, ${cartHere} items`}
             variant="filled"
             size="lg"
+            tint={accentColor(food.backdrop)}
             onPress={() => router.push("/templates/food/cart")}
           >{`View cart · ${cartHere} item${cartHere === 1 ? "" : "s"} ·${" "}${money(food.cartSubtotal)}`}</Button>
         </View>
@@ -129,7 +132,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
-  heroWrap: { position: "relative" },
+  heroWrap: {
+    position: "relative",
+    // The screen content is padded 24pt; the hero bleeds edge to edge.
+    marginHorizontal: -24,
+  },
   heartOverlay: {
     position: "absolute",
     top: 12,
