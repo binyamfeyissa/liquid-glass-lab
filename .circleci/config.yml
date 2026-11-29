@@ -1,0 +1,178 @@
+# CircleCI — Glacia Master unsigned iOS .ipa (free tier)
+#
+# Builds the master app (Expo SDK 58, all 24 redesigned templates +
+# Components section) into an UNSIGNED .ipa for sideloading via
+# Sideloadly, the same artifact Codemagic used to produce.
+#
+# Free tier: 30,000 credits/month = 150 macOS minutes/month on
+# m4pro.medium (200 credits/min). A 10-min build burns ~2,000 credits.
+# The workflow runs ONLY on main, so a build happens only when main
+# moves — no per-push burn on feature branches.
+#
+# Setup (owner's step, once): sign up free at circleci.com (GitHub
+# login, no card), Set Up Project -> GitHub -> liquid-glass-lab.
+# Then Trigger Pipeline on main, or push any commit to main.
+# The .ipa appears under the job's Artifacts tab.
+#
+# Adapted from the proven Codemagic workflow master-app-ios-unsigned
+# (codemagic.yaml): same prebuild, same Metal Toolchain step, same
+# retry-once build (ExpoModulesMacros scan can time out cold), same
+# Payload-zip packaging, same main.jsbundle check.
+# Xcode 26.6 is the Xcode 26 line the app is proven with (Codemagic
+# used Xcode 26); 26.2.0/26.3.0 are deprecated/removed on CircleCI.
+
+version: 2.1
+
+jobs:
+  build-unsigned-ipa:
+    macos:
+      xcode: 26.6
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+
+      - run:
+          name: Show tool versions
+          working_directory: master-app
+          command: |
+            set -e
+            node --version
+            npm --version
+            xcodebuild -version
+            pod --version
+
+      - run:
+          name: Check Node 20+
+          working_directory: master-app
+          command: |
+            set -e
+            NODE_MAJOR=$(node --version | sed 's/v\([0-9]*\).*/\1/')
+            if [ "$NODE_MAJOR" -lt 20 ]; then
+              echo "ERROR: Node $(node --version) is too old for Expo SDK 58 (needs 20+)."
+              echo "Pin a newer Node in this config and re-run."
+              exit 1
+            fi
+            echo "Node OK: $(node --version)"
+
+      - restore_cache:
+          keys:
+            - v1-npm-{{ checksum "master-app/package-lock.json" }}
+
+      - run:
+          name: Install the Metal Toolchain (Xcode 26 ships it separately)
+          working_directory: master-app
+          command: |
+            xcodebuild -downloadComponent MetalToolchain || echo "Metal Toolchain download skipped/failed — continuing; the build will say if the shader toolchain is missing."
+
+      - run:
+          name: Install JS dependencies
+          working_directory: master-app
+          command: |
+            set -euo pipefail
+            npm ci
+
+      - save_cache:
+          key: v1-npm-{{ checksum "master-app/package-lock.json" }}
+          paths:
+            - master-app/node_modules
+
+      - run:
+          name: Generate the native iOS project (Expo prebuild)
+          working_directory: master-app
+          command: |
+            set -euo pipefail
+            npx expo prebuild --platform ios --no-install --non-interactive
+            cd ios && pod install
+
+      - restore_cache:
+          keys:
+            - v1-pods-{{ checksum "master-app/package-lock.json" }}
+
+      - save_cache:
+          key: v1-pods-{{ checksum "master-app/package-lock.json" }}
+          paths:
+            - master-app/ios/Pods
+
+      - run:
+          name: Build unsigned for a real device (iphoneos, signing OFF)
+          working_directory: master-app
+          command: |
+            set -uo pipefail
+            WORKSPACE=$(ls -d ios/*.xcworkspace | head -1)
+            PROJECT=$(ls -d ios/*.xcodeproj | head -1)
+            SCHEME=$(basename "$PROJECT" .xcodeproj)
+            echo "Workspace: $WORKSPACE"
+            echo "Project:   $PROJECT"
+            echo "Scheme:    $SCHEME"
+            run_build() {
+              xcodebuild \
+                -workspace "$WORKSPACE" \
+                -scheme "$SCHEME" \
+                -configuration Release \
+                -sdk iphoneos \
+                -derivedDataPath "build" \
+                CODE_SIGNING_ALLOWED=NO \
+                CODE_SIGNING_REQUIRED=NO \
+                CODE_SIGN_IDENTITY="" \
+                build 2>&1 | tee -a "xcodebuild-master-app-unsigned.log"
+              return ${PIPESTATUS[0]}
+            }
+            : > "xcodebuild-master-app-unsigned.log"
+            run_build
+            STATUS=$?
+            if [ "$STATUS" -ne 0 ]; then
+              echo ""
+              echo "########## First attempt failed (exit $STATUS) — retrying once with warm caches ##########"
+              run_build
+              STATUS=$?
+            fi
+            if [ "$STATUS" -ne 0 ]; then
+              echo ""
+              echo "================ COMPILER ERRORS (extracted) ================"
+              grep -n -B1 -A6 "error:" "xcodebuild-master-app-unsigned.log" | tail -120
+              echo "============================================================="
+              exit "$STATUS"
+            fi
+
+      - run:
+          name: Package the unsigned .ipa
+          working_directory: master-app
+          command: |
+            set -euo pipefail
+            APP_PATH=$(find "build" -name "*.app" -path "*Release-iphoneos*" | head -1)
+            if [ -z "$APP_PATH" ]; then
+              echo "ERROR: no .app found under Release-iphoneos — the build did not produce the app."
+              exit 1
+            fi
+            echo "App: $APP_PATH"
+            du -sh "$APP_PATH"
+            if [ ! -f "$APP_PATH/main.jsbundle" ]; then
+              echo "ERROR: no main.jsbundle inside the .app — the JS was not embedded"
+              exit 1
+            fi
+            echo "Embedded bundle: $(du -sh "$APP_PATH/main.jsbundle")"
+            rm -rf Payload && mkdir Payload
+            cp -r "$APP_PATH" Payload/
+            zip -qry glacia-master-unsigned.ipa Payload
+            ls -la glacia-master-unsigned.ipa
+            SIZE=$(stat -f%z glacia-master-unsigned.ipa)
+            if [ "$SIZE" -lt 1000000 ]; then
+              echo "ERROR: .ipa is only $SIZE bytes — something is still wrong."
+              exit 1
+            fi
+
+      - store_artifacts:
+          path: master-app/glacia-master-unsigned.ipa
+          destination: glacia-master-unsigned.ipa
+
+      - store_artifacts:
+          path: master-app/xcodebuild-master-app-unsigned.log
+          destination: xcodebuild-master-app-unsigned.log
+
+workflows:
+  build:
+    jobs:
+      - build-unsigned-ipa:
+          filters:
+            branches:
+              only: main
