@@ -1,20 +1,25 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Card, Chip } from "glacia-native";
+import { colors, Avatar, Chip } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 
 import { AISLES, PRODUCTS, USER_IMAGE, productsInAisle } from "../data";
 import { useBasket } from "../state";
 import {
   AddControl,
+  CART_BAR_GAP,
+  CART_BAR_HEIGHT,
   CartBar,
   CartButton,
   Figure,
-  ListCard,
   ProductRow,
   ProductVisual,
-  RowSeparator,
+  Ruled,
   SectionTitle,
+  TAB_BAR_CLEARANCE,
   T,
   accentColor,
   chromeColors,
@@ -35,7 +40,15 @@ export default function HomeScreen() {
     <View style={styles.root}>
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingBottom:
+              basket.cartCount > 0
+                ? TAB_BAR_CLEARANCE + CART_BAR_HEIGHT + CART_BAR_GAP
+                : TAB_BAR_CLEARANCE,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header — the store, then the person */}
@@ -50,28 +63,30 @@ export default function HomeScreen() {
           <CartButton />
         </View>
 
-        {/* Delivery slot header — tap to change the slot */}
+        {/* Delivery context — tap to change the slot */}
         <Pressable
           onPress={() => router.push("/templates/grocery/slot")}
           accessibilityRole="button"
           accessibilityLabel={`Delivery slot ${basket.slotLabel}. Change slot`}
+          style={styles.deliveryRow}
         >
-          <Card isDark={basket.darkMode} padding={16}>
-            <View style={styles.slotRow}>
-              <View style={styles.flex}>
-                <T variant="label" muted>
-                  Deliver to {basket.selectedAddress.label} ·{" "}
-                  {basket.selectedAddress.line}
-                </T>
-                <Figure variant="heading" style={styles.slotValue}>
-                  {basket.slot.dateLabel} · {basket.slot.windowLabel}
-                </Figure>
-              </View>
-              <T variant="body" style={{ color: accentColor(basket.backdrop) }}>
-                Change
-              </T>
-            </View>
-          </Card>
+          <HugeiconsIcon
+            icon={Location01Icon}
+            size={20}
+            color={colors[basket.darkMode ? "dark" : "light"].muted}
+          />
+          <View style={styles.flex}>
+            <T variant="label" muted>
+              Deliver to {basket.selectedAddress.label} ·{" "}
+              {basket.selectedAddress.line}
+            </T>
+            <Figure variant="heading" style={styles.slotValue}>
+              {basket.slot.dateLabel} · {basket.slot.windowLabel}
+            </Figure>
+          </View>
+          <T variant="body" style={{ color: accentColor(basket.backdrop) }}>
+            Change
+          </T>
         </Pressable>
 
         {/* Search field — opens the dedicated search screen */}
@@ -84,6 +99,11 @@ export default function HomeScreen() {
             backgroundColor: chromeColors(basket.backdrop).fill,
           }}
         >
+          <HugeiconsIcon
+            icon={Search01Icon}
+            size={20}
+            color={colors[basket.darkMode ? "dark" : "light"].muted}
+          />
           <T variant="body" muted>
             Search salmon, sourdough, eggs
           </T>
@@ -114,41 +134,39 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
 
-        {/* Deal of the day */}
+        {/* Deal of the day — the photo is the hero, open on the backdrop */}
         {aisleFilter === "all" || aisleFilter === deal.aisleId ? (
           <View>
             <SectionTitle>Deal of the day</SectionTitle>
-            <Card isDark={basket.darkMode} padding={16}>
-              <Pressable
-                onPress={() => router.push(`/templates/grocery/product/${deal.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`View ${deal.name}`}
-              >
-                <ProductVisual product={deal} height={130} />
-              </Pressable>
-              <View style={styles.dealBody}>
-                <View style={styles.flex}>
-                  <T variant="heading">{deal.name}</T>
-                  <T variant="caption" muted style={styles.description}>
-                    {deal.detail} · {deal.unit}
-                  </T>
-                  <View style={styles.priceLine}>
-                    <Figure variant="body" muted style={styles.strike}>
-                      {money(deal.compareAt ?? deal.price)}
-                    </Figure>
-                    <Figure variant="heading">{money(deal.price)}</Figure>
-                    <Figure variant="caption" muted>
-                      Save {money((deal.compareAt ?? deal.price) - deal.price)}
-                    </Figure>
-                  </View>
+            <Pressable
+              onPress={() => router.push(`/templates/grocery/product/${deal.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`View ${deal.name}`}
+            >
+              <ProductVisual product={deal} height={180} radius={16} />
+            </Pressable>
+            <View style={styles.dealBody}>
+              <View style={styles.flex}>
+                <T variant="heading">{deal.name}</T>
+                <T variant="caption" muted style={styles.description}>
+                  {deal.detail} · {deal.unit}
+                </T>
+                <View style={styles.priceLine}>
+                  <Figure variant="body" muted style={styles.strike}>
+                    {money(deal.compareAt ?? deal.price)}
+                  </Figure>
+                  <Figure variant="heading">{money(deal.price)}</Figure>
+                  <Figure variant="caption" muted>
+                    Save {money((deal.compareAt ?? deal.price) - deal.price)}
+                  </Figure>
                 </View>
-                <AddControl product={deal} />
               </View>
-            </Card>
+              <AddControl product={deal} />
+            </View>
           </View>
         ) : null}
 
-        {/* Aisle sections — ruled headers over ruled rows */}
+        {/* Aisle sections — ruled rows, no cards */}
         {visibleAisles.map((aisle) => {
           const items = productsInAisle(aisle.id).slice(0, 3);
           if (items.length === 0) return null;
@@ -167,23 +185,17 @@ export default function HomeScreen() {
                 >
                   <T
                     variant="caption"
-                    style={{
-                      color: accentColor(basket.backdrop),
-                      marginRight: 8,
-                    }}
+                    style={{ color: accentColor(basket.backdrop) }}
                   >
                     See all
                   </T>
                 </Pressable>
               </View>
-              <ListCard>
-                {items.map((product, i) => (
-                  <View key={product.id}>
-                    {i > 0 ? <RowSeparator /> : null}
-                    <ProductRow product={product} />
-                  </View>
+              <Ruled>
+                {items.map((product) => (
+                  <ProductRow key={product.id} product={product} />
                 ))}
-              </ListCard>
+              </Ruled>
             </View>
           );
         })}
@@ -192,7 +204,7 @@ export default function HomeScreen() {
           Prices include VAT · Free delivery over $40
         </T>
       </ScrollView>
-      <CartBar />
+      <CartBar aboveTabBar />
     </View>
   );
 }
@@ -212,15 +224,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
   },
-  slotRow: {
+  deliveryRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
   slotValue: {
     marginTop: 4,
   },
   searchField: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 16,

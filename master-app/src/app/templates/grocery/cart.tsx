@@ -8,9 +8,10 @@ import { FREE_DELIVERY_THRESHOLD, productById } from "./data";
 import { useBasket } from "./state";
 import {
   Figure,
-  ListCard,
+  Panel,
   ProductVisual,
   RowSeparator,
+  Ruled,
   SectionTitle,
   T,
   accentColor,
@@ -71,6 +72,7 @@ export default function CartScreen() {
             isDark={basket.darkMode}
             accessibilityLabel="Browse groceries"
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="lg"
             onPress={() => router.replace("/templates/grocery/(tabs)")}
           >
@@ -87,53 +89,50 @@ export default function CartScreen() {
         </View>
       ) : (
         <>
-          <ListCard>
-            {basket.cart.map((line, i) => {
+          <Ruled>
+            {basket.cart.map((line) => {
               const product = productById(line.productId);
               return (
-                <View key={line.productId}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <View style={styles.lineRow}>
-                    <View style={styles.thumb}>
-                      <ProductVisual
-                        product={product}
-                        height={56}
-                        radius={12}
-                        fontSize={22}
-                      />
-                    </View>
-                    <View style={styles.flex}>
-                      <T variant="body" numberOfLines={1}>
-                        {product.name}
-                      </T>
-                      <Figure variant="caption" muted style={styles.description}>
-                        {money(product.price)} / {product.unit}
-                      </Figure>
-                      <Figure variant="body" style={styles.lineTotal}>
-                        {money(product.price * line.qty)}
-                      </Figure>
-                    </View>
-                    <Stepper
-                      accessibilityLabel={`Quantity of ${product.name}`}
-                      value={line.qty}
-                      min={0}
-                      max={99}
-                      height={34}
-                      isDark={basket.darkMode}
-                      onValueChange={(value) =>
-                        basket.setQty(line.productId, value)
-                      }
+                <View key={line.productId} style={styles.lineRow}>
+                  <View style={styles.thumb}>
+                    <ProductVisual
+                      product={product}
+                      height={64}
+                      radius={12}
+                      fontSize={22}
                     />
                   </View>
+                  <View style={styles.flex}>
+                    <T variant="body" numberOfLines={1}>
+                      {product.name}
+                    </T>
+                    <Figure variant="caption" muted style={styles.description}>
+                      {money(product.price)} / {product.unit}
+                    </Figure>
+                    <Figure variant="body" style={styles.lineTotal}>
+                      {money(product.price * line.qty)}
+                    </Figure>
+                  </View>
+                  <Stepper
+                    accessibilityLabel={`Quantity of ${product.name}`}
+                    value={line.qty}
+                    min={0}
+                    max={99}
+                    height={34}
+                    isDark={basket.darkMode}
+                    onValueChange={(value) =>
+                      basket.setQty(line.productId, value)
+                    }
+                  />
                 </View>
               );
             })}
-          </ListCard>
+          </Ruled>
 
           {/* Free-delivery progress */}
           <View>
             <SectionTitle>Delivery</SectionTitle>
-            <ListCard style={styles.pad}>
+            <Panel>
               {remaining > 0 ? (
                 <T variant="body">
                   Add {money(remaining)} more for free delivery
@@ -167,11 +166,11 @@ export default function CartScreen() {
                   Change
                 </Button>
               </View>
-            </ListCard>
+            </Panel>
           </View>
 
-          {/* Totals */}
-          <ListCard style={styles.pad}>
+          {/* Totals — a receipt, not a card */}
+          <View style={styles.totals}>
             <View style={styles.totalRow}>
               <T variant="body" muted>
                 Subtotal
@@ -188,17 +187,20 @@ export default function CartScreen() {
                   : money(basket.deliveryFee)}
               </Figure>
             </View>
-            <RowSeparator />
+          </View>
+          <RowSeparator />
+          <View style={styles.totals}>
             <View style={styles.totalRow}>
               <T variant="heading">Total</T>
               <Figure variant="heading">{money(basket.cartTotal)}</Figure>
             </View>
-          </ListCard>
+          </View>
 
           <Button
             isDark={basket.darkMode}
             accessibilityLabel="Go to checkout"
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="lg"
             onPress={() => router.push("/templates/grocery/checkout")}
           >{`Checkout · ${money(basket.cartTotal)}`}</Button>
@@ -237,11 +239,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     gap: 12,
   },
   thumb: {
-    width: 56,
+    width: 64,
     flexShrink: 0,
   },
   description: {
@@ -249,9 +251,6 @@ const styles = StyleSheet.create({
   },
   lineTotal: {
     marginTop: 4,
-  },
-  pad: {
-    padding: 16,
   },
   progress: {
     marginTop: 12,
@@ -261,6 +260,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 16,
     gap: 12,
+  },
+  totals: {
+    paddingHorizontal: 16,
   },
   totalRow: {
     flexDirection: "row",

@@ -1,21 +1,23 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Card, Field, Input, Switch } from "glacia-native";
+import { Avatar, Button, Field, Input, Switch } from "glacia-native";
 
 import { USER_IMAGE, productById } from "../data";
 import { useBasket } from "../state";
 import {
   BackdropControl,
   CartBar,
-  ListCard,
+  Dot,
   NavRow,
+  Panel,
   ProductRow,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
   T,
+  accentColor,
 } from "../ui";
 
 export default function ProfileScreen() {
@@ -58,62 +60,64 @@ export default function ProfileScreen() {
         </View>
 
         {/* Shortcuts */}
-        <ListCard>
+        <Ruled>
           <NavRow
             title="Delivery slot"
             description="When your groceries arrive"
             detail={basket.slotLabel}
             onPress={() => router.push("/templates/grocery/slot")}
           />
-          <RowSeparator />
           <NavRow
             title="Shopping lists"
             description="Weekly shop and more"
             detail={`${basket.lists.length} lists`}
             onPress={() => router.push("/templates/grocery/(tabs)/lists")}
           />
-          <RowSeparator />
           <NavRow
             title="Orders"
             description="History and reordering"
             detail={`${basket.orders.length}`}
             onPress={() => router.push("/templates/grocery/(tabs)/orders")}
           />
-        </ListCard>
+        </Ruled>
 
         {/* Addresses */}
         <View>
           <SectionTitle>Addresses</SectionTitle>
-          <ListCard>
-            {basket.addresses.map((address, i) => {
+          <Ruled>
+            {basket.addresses.map((address) => {
               const selected = basket.selectedAddressId === address.id;
               return (
-                <View key={address.id}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <Pressable
-                    onPress={() => basket.setSelectedAddressId(address.id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Deliver to ${address.label}`}
-                    style={styles.addressRow}
-                  >
-                    <View style={styles.flex}>
-                      <T variant="body">{address.label}</T>
-                      <T variant="caption" muted style={styles.description}>
-                        {address.line}, {address.city}
+                <Pressable
+                  key={address.id}
+                  onPress={() => basket.setSelectedAddressId(address.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Deliver to ${address.label}`}
+                  style={styles.addressRow}
+                >
+                  <View style={styles.flex}>
+                    <T variant="body">{address.label}</T>
+                    <T variant="caption" muted style={styles.description}>
+                      {address.line}, {address.city}
+                    </T>
+                  </View>
+                  {selected ? (
+                    <View style={styles.defaultMark}>
+                      <Dot color={accentColor(basket.backdrop)} />
+                      <T
+                        variant="caption"
+                        style={{ color: accentColor(basket.backdrop) }}
+                      >
+                        Default
                       </T>
                     </View>
-                    {selected ? (
-                      <Badge tone="muted" isDark={basket.darkMode}>
-                        Default
-                      </Badge>
-                    ) : null}
-                  </Pressable>
-                </View>
+                  ) : null}
+                </Pressable>
               );
             })}
-          </ListCard>
+          </Ruled>
           {adding ? (
-            <ListCard style={styles.form}>
+            <Panel style={styles.form}>
               <Field label="Label" isDark={basket.darkMode}>
                 <Input
                   isDark={basket.darkMode}
@@ -146,6 +150,7 @@ export default function ProfileScreen() {
                 isDark={basket.darkMode}
                 accessibilityLabel="Save address"
                 variant="filled"
+                tint={accentColor(basket.backdrop)}
                 onPress={saveAddress}
               >
                 Save address
@@ -158,7 +163,7 @@ export default function ProfileScreen() {
               >
                 Cancel
               </Button>
-            </ListCard>
+            </Panel>
           ) : (
             <Button
               isDark={basket.darkMode}
@@ -179,32 +184,29 @@ export default function ProfileScreen() {
               Nothing saved yet
             </T>
           ) : (
-            <ListCard>
-              {favourites.map((product, i) => (
-                <View key={product.id}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <ProductRow product={product} />
-                </View>
+            <Ruled>
+              {favourites.map((product) => (
+                <ProductRow key={product.id} product={product} />
               ))}
-            </ListCard>
+            </Ruled>
           )}
         </View>
 
         {/* Background — the three backgrounds, switchable */}
         <View>
           <SectionTitle>Background</SectionTitle>
-          <Card isDark={basket.darkMode} padding={16}>
+          <Panel>
             <BackdropControl />
             <T variant="caption" muted style={styles.backdropNote}>
               Dark, broken white, or the palm photo behind the glass
             </T>
-          </Card>
+          </Panel>
         </View>
 
         {/* Preferences */}
         <View>
           <SectionTitle>Preferences</SectionTitle>
-          <ListCard>
+          <Ruled>
             <SettingRow
               title="Delivery notifications"
               description="Slot reminders and courier updates"
@@ -216,7 +218,6 @@ export default function ProfileScreen() {
                 isDark={basket.darkMode}
               />
             </SettingRow>
-            <RowSeparator />
             <SettingRow
               title="Offers & deals"
               description="A weekly note about price drops"
@@ -228,14 +229,14 @@ export default function ProfileScreen() {
                 isDark={basket.darkMode}
               />
             </SettingRow>
-          </ListCard>
+          </Ruled>
         </View>
 
         <T variant="caption" muted style={styles.footNote}>
           All data is local sample data
         </T>
       </Screen>
-      <CartBar />
+      <CartBar aboveTabBar />
     </View>
   );
 }
@@ -259,8 +260,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
   },
+  defaultMark: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
+  },
   form: {
-    padding: 16,
     gap: 12,
     marginTop: 12,
   },

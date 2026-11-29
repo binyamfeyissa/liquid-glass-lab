@@ -10,12 +10,12 @@ import {
   CartBar,
   Figure,
   HeartButton,
-  ListCard,
   ProductRow,
   ProductVisual,
-  RowSeparator,
+  Ruled,
   SectionTitle,
   T,
+  accentColor,
   money,
 } from "../ui";
 
@@ -58,7 +58,7 @@ export default function ProductScreen() {
           <HeartButton productId={product.id} />
         </View>
 
-        <ProductVisual product={product} height={210} radius={16} fontSize={64} />
+        <ProductVisual product={product} height={240} radius={16} fontSize={64} />
 
         <View>
           <T variant="title">{product.name}</T>
@@ -98,6 +98,7 @@ export default function ProductScreen() {
             isDark={basket.darkMode}
             accessibilityLabel={`Add ${qty} of ${product.name} to cart`}
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="lg"
             style={styles.flex}
             onPress={() => {
@@ -110,33 +111,27 @@ export default function ProductScreen() {
         {/* Nutrition facts */}
         <View>
           <SectionTitle>Nutrition · per 100 g</SectionTitle>
-          <ListCard>
-            {nutritionRows.map(([label, value], i) => (
-              <View key={label}>
-                {i > 0 ? <RowSeparator /> : null}
-                <View style={styles.nutritionRow}>
-                  <T variant="body">{label}</T>
-                  <Figure variant="body" muted>
-                    {value}
-                  </Figure>
-                </View>
+          <Ruled>
+            {nutritionRows.map(([label, value]) => (
+              <View key={label} style={styles.nutritionRow}>
+                <T variant="body">{label}</T>
+                <Figure variant="body" muted>
+                  {value}
+                </Figure>
               </View>
             ))}
-          </ListCard>
+          </Ruled>
         </View>
 
         {/* Related items from the same aisle */}
         {related.length > 0 ? (
           <View>
             <SectionTitle>More from {aisleById(product.aisleId).name}</SectionTitle>
-            <ListCard>
-              {related.map((p, i) => (
-                <View key={p.id}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <ProductRow product={p} />
-                </View>
+            <Ruled>
+              {related.map((p) => (
+                <ProductRow key={p.id} product={p} />
               ))}
-            </ListCard>
+            </Ruled>
           </View>
         ) : null}
       </ScrollView>

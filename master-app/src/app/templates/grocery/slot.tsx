@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { colors, Badge, Button, Chip, IconButton } from "glacia-native";
+import { colors, Button, Chip, IconButton } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import { slotDays, windowsForDay } from "./data";
 import { useBasket } from "./state";
-import { ListCard, RowSeparator, SectionTitle, T, chromeColors } from "./ui";
+import { Ruled, SectionTitle, T, accentColor, chromeColors } from "./ui";
 
 export default function SlotScreen() {
   const basket = useBasket();
@@ -80,56 +81,65 @@ export default function SlotScreen() {
 
       <View>
         <SectionTitle>Time window · {day.dateLabel}</SectionTitle>
-        <ListCard>
-          {windows.map((w, i) => {
+        <Ruled>
+          {windows.map((w) => {
             const selected = windowId === w.id && w.state !== "full";
             return (
-              <View key={w.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <Pressable
-                  disabled={w.state === "full"}
-                  onPress={() => setWindowId(w.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${w.label}${w.state === "full" ? ", fully booked" : ""}`}
-                  style={({ pressed }) => [
-                    styles.windowRow,
-                    selected && {
-                      backgroundColor: chromeColors(basket.backdrop).fill,
-                    },
-                    pressed && w.state !== "full" && { opacity: 0.7 },
-                  ]}
-                >
-                  <View style={styles.flex}>
-                    <T
-                      variant="body"
-                      style={w.state === "full" ? styles.fullText : undefined}
-                    >
-                      {w.label}
-                    </T>
-                    <T variant="caption" muted style={styles.description}>
-                      {w.state === "full"
-                        ? "Fully booked"
-                        : w.state === "few"
-                          ? "Few left"
-                          : "Open"}
-                    </T>
-                  </View>
-                  {selected ? (
-                    <Badge tone="muted" isDark={basket.darkMode}>
-                      Selected
-                    </Badge>
-                  ) : null}
-                </Pressable>
-              </View>
+              <Pressable
+                key={w.id}
+                disabled={w.state === "full"}
+                onPress={() => setWindowId(w.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`${w.label}${w.state === "full" ? ", fully booked" : ""}`}
+                style={({ pressed }) => [
+                  styles.windowRow,
+                  selected && {
+                    backgroundColor: chromeColors(basket.backdrop).fill,
+                  },
+                  pressed && w.state !== "full" && { opacity: 0.7 },
+                ]}
+              >
+                <View style={styles.flex}>
+                  <T
+                    variant="body"
+                    style={w.state === "full" ? styles.fullText : undefined}
+                  >
+                    {w.label}
+                  </T>
+                  <T
+                    variant="caption"
+                    style={
+                      w.state === "few"
+                        ? { ...styles.description, color: accentColor(basket.backdrop) }
+                        : styles.description
+                    }
+                    muted={w.state !== "few"}
+                  >
+                    {w.state === "full"
+                      ? "Fully booked"
+                      : w.state === "few"
+                        ? "Few left"
+                        : "Open"}
+                  </T>
+                </View>
+                {selected ? (
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle01Icon}
+                    size={20}
+                    color={accentColor(basket.backdrop)}
+                  />
+                ) : null}
+              </Pressable>
             );
           })}
-        </ListCard>
+        </Ruled>
       </View>
 
       <Button
         isDark={basket.darkMode}
         accessibilityLabel="Confirm delivery slot"
         variant="filled"
+        tint={accentColor(basket.backdrop)}
         size="lg"
         disabled={!selectedWindow || selectedWindow.state === "full"}
         onPress={save}
