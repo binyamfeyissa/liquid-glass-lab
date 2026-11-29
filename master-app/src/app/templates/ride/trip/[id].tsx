@@ -40,7 +40,12 @@ export default function TripDetailScreen() {
 
   return (
     <Screen title={trip.destinationLabel} subtitle={`${trip.dateLabel} · ${trip.rideClassName}`}>
-      <MapPanel height={160} progress={1} destinationLabel={trip.destinationLabel} />
+      <MapPanel
+        height={160}
+        progress={1}
+        destinationLabel={trip.destinationLabel}
+        meta={`${trip.distanceKm.toFixed(1)} km · ${trip.durationMin} min`}
+      />
 
       <View>
         <SectionTitle>Route</SectionTitle>
@@ -64,7 +69,7 @@ export default function TripDetailScreen() {
               </Figure>
             </View>
             <Badge
-              tone={trip.status === "completed" ? "muted" : "destructive"}
+              tone={trip.status === "completed" ? "success" : "destructive"}
               isDark={ride.darkMode}
             >
               {trip.status === "completed" ? "Completed" : "Unpaid"}
@@ -105,6 +110,7 @@ export default function TripDetailScreen() {
           isDark={ride.darkMode}
           accessibilityLabel="Pay for this trip now"
           variant="filled"
+          tint={accentColor(ride.backdrop)}
           onPress={() => router.push({ pathname: "/templates/ride/complete", params: { id: trip.id } })}
         >
           Pay now

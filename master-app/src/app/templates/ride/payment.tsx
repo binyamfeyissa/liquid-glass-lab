@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Field, Input } from "glacia-native";
+import { Badge, Button, Field, Input } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
 
 import { useRide } from "./state";
-import { Figure, ListCard, RowSeparator, Screen, SectionTitle, T } from "./ui";
+import { Figure, IconMark, ListCard, RowSeparator, Screen, SectionTitle, T, accentColor } from "./ui";
 
 /** 1234567812345678 -> "1234 5678 1234 5678" */
 export function formatCardNumber(raw: string): string {
@@ -63,7 +65,15 @@ export default function PaymentScreen() {
             <View key={card.id}>
               {i > 0 ? <RowSeparator /> : null}
               <View style={styles.cardRow}>
-                <Avatar name={card.brand} size="md" isDark={ride.darkMode} />
+                <IconMark
+                  icon={
+                    <HugeiconsIcon
+                      icon={CreditCardIcon}
+                      size={20}
+                      color={ride.darkMode ? "rgba(237,237,237,0.6)" : "rgba(31,27,22,0.55)"}
+                    />
+                  }
+                />
                 <View style={styles.cardText}>
                   <T variant="body">
                     {card.brand} ••{card.last4}
@@ -160,7 +170,13 @@ export default function PaymentScreen() {
               {addedNote}
             </T>
           ) : null}
-          <Button isDark={ride.darkMode} accessibilityLabel="Add this card" variant="filled" onPress={add}>
+          <Button
+            isDark={ride.darkMode}
+            accessibilityLabel="Add this card"
+            variant="filled"
+            tint={accentColor(ride.backdrop)}
+            onPress={add}
+          >
             Add card
           </Button>
           <T variant="caption" muted style={styles.foot}>

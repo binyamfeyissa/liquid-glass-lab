@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { AlertDialog, Avatar, Button, Field, Input } from "glacia-native";
+import { AlertDialog, Button, Field, Input, IconButton } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Delete02Icon from "@hugeicons/core-free-icons/Delete02Icon";
 
 import { useRide } from "./state";
-import { ListCard, RowSeparator, Screen, SectionTitle, T } from "./ui";
+import { EmptyState, ListCard, PlaceMark, RowSeparator, Screen, SectionTitle, T, accentColor } from "./ui";
 
 export default function PlacesScreen() {
   const ride = useRide();
@@ -45,31 +47,34 @@ export default function PlacesScreen() {
             <View key={place.id}>
               {i > 0 ? <RowSeparator /> : null}
               <View style={styles.placeRow}>
-                <Avatar name={place.label} size="md" isDark={ride.darkMode} />
+                <PlaceMark place={place} />
                 <View style={styles.placeText}>
                   <T variant="body">{place.label}</T>
                   <T variant="caption" muted style={styles.placeSub}>
                     {place.address}
                   </T>
                 </View>
-                <Button
+                <IconButton
+                  size="sm"
                   isDark={ride.darkMode}
                   accessibilityLabel={`Remove saved place ${place.label}`}
-                  variant="ghost"
-                  size="sm"
+                  icon={
+                    <HugeiconsIcon
+                      icon={Delete02Icon}
+                      size={18}
+                      color={ride.darkMode ? "rgba(237,237,237,0.7)" : "rgba(31,27,22,0.65)"}
+                    />
+                  }
                   onPress={() => setDeleteId(place.id)}
-                >
-                  Remove
-                </Button>
+                />
               </View>
             </View>
           ))}
           {ride.savedPlaces.length === 0 ? (
-            <View style={styles.placeRow}>
-              <T variant="body" muted>
-                No saved places yet — add your first one below
-              </T>
-            </View>
+            <EmptyState
+              title="No saved places yet"
+              body="Add your first one below — it will appear on Home."
+            />
           ) : null}
         </ListCard>
       </View>
@@ -107,7 +112,13 @@ export default function PlacesScreen() {
               {savedNote}
             </T>
           ) : null}
-          <Button isDark={ride.darkMode} accessibilityLabel="Save this place" variant="filled" onPress={add}>
+          <Button
+            isDark={ride.darkMode}
+            accessibilityLabel="Save this place"
+            variant="filled"
+            tint={accentColor(ride.backdrop)}
+            onPress={add}
+          >
             Save place
           </Button>
         </View>
