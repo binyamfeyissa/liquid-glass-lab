@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Alert, Button, Field, Input } from "glacia-native";
 
 import { useAppState } from "./state";
-import { Screen, SectionTitle, T } from "./ui";
+import { Panel, Screen, SectionTitle, T, accentColor } from "./ui";
 
 interface Errors {
   name?: string;
@@ -11,7 +11,7 @@ interface Errors {
 }
 
 export default function EditProfileScreen() {
-  const { profile, saveProfile, glaciaDark } = useAppState();
+  const { profile, saveProfile, glaciaDark, backdrop } = useAppState();
 
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username);
@@ -65,7 +65,8 @@ export default function EditProfileScreen() {
     <Screen belowTabBar title="Edit profile" subtitle="Edit the details people see.">
       <View>
         <SectionTitle>Public profile</SectionTitle>
-        <View style={styles.fields}>
+        <Panel>
+          <View style={styles.fields}>
           <Field label="Full name" required error={errors.name} isDark={glaciaDark}>
             <Input
               value={name}
@@ -122,6 +123,7 @@ export default function EditProfileScreen() {
             />
           </Field>
         </View>
+        </Panel>
       </View>
 
       {saved ? (
@@ -138,6 +140,7 @@ export default function EditProfileScreen() {
         <Button
           variant="filled"
           isDark={glaciaDark}
+          tint={accentColor(backdrop)}
           accessibilityLabel="Save changes"
           disabled={!dirty}
           onPress={handleSave}

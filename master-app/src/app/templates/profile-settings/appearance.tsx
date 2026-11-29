@@ -24,82 +24,76 @@ export default function AppearanceScreen() {
     <Screen belowTabBar title="Appearance" subtitle="Background, glass and text size.">
       <View>
         <SectionTitle>Background</SectionTitle>
-        <Card isDark={glaciaDark} padding={20}>
-          <BackdropControl />
-          <T variant="caption" muted style={styles.note}>
-            Dark, light, or the lake photo. Every surface in the app follows it.
-          </T>
-        </Card>
+        <BackdropControl />
+        <T variant="caption" muted style={styles.note}>
+          Dark, light, or the lake photo. Every surface in the app follows it.
+        </T>
       </View>
 
       <View>
         <SectionTitle>Glass intensity</SectionTitle>
-        <Card isDark={glaciaDark} padding={20}>
-          <View style={styles.sliderLabels}>
-            <T variant="body">Frost</T>
-            <Figure variant="body" muted>
-              {intensity}%
-            </Figure>
-          </View>
-          <Slider
-            value={intensity}
-            min={0}
-            max={100}
-            step={1}
-            onValueChange={(v) => setAppearance({ glassIntensity: Math.round(v) })}
-            accessibilityLabel="Glass intensity"
-            isDark={glaciaDark}
-          />
-          <Card
-            isDark={glaciaDark}
-            tint={previewTint}
-            padding={16}
-            style={styles.previewCard}
-          >
-            <T variant="label" muted>
-              Preview
-            </T>
-            <View style={styles.previewRow}>
-              <View style={styles.previewText}>
-                <T variant="body">Glass over the backdrop</T>
-                <T variant="caption" muted>
-                  Frost at {intensity}%.
-                </T>
-              </View>
-              <Switch
-                value={previewSwitch}
-                onValueChange={setPreviewSwitch}
-                accessibilityLabel="Preview switch"
-                isDark={glaciaDark}
-              />
+        <View style={styles.sliderLabels}>
+          <T variant="body">Frost</T>
+          <Figure variant="body" muted>
+            {intensity}%
+          </Figure>
+        </View>
+        <Slider
+          value={intensity}
+          min={0}
+          max={100}
+          step={1}
+          onValueChange={(v) => setAppearance({ glassIntensity: Math.round(v) })}
+          accessibilityLabel="Glass intensity"
+          isDark={glaciaDark}
+        />
+        <Card
+          isDark={glaciaDark}
+          tint={previewTint}
+          padding={16}
+          style={styles.previewCard}
+        >
+          <T variant="label" muted>
+            Preview
+          </T>
+          <View style={styles.previewRow}>
+            <View style={styles.previewText}>
+              <T variant="body">Glass over the backdrop</T>
+              <T variant="caption" muted>
+                Frost at {intensity}%.
+              </T>
             </View>
-            <Button
-              variant="glass"
-              size="sm"
+            <Switch
+              value={previewSwitch}
+              onValueChange={setPreviewSwitch}
+              accessibilityLabel="Preview switch"
               isDark={glaciaDark}
-              accessibilityLabel="Preview button"
-              style={styles.previewButton}
-            >
-              Preview button
-            </Button>
-          </Card>
+            />
+          </View>
+          <Button
+            variant="glass"
+            size="sm"
+            isDark={glaciaDark}
+            accessibilityLabel="Preview button"
+            style={styles.previewButton}
+          >
+            Preview button
+          </Button>
         </Card>
       </View>
 
       <View>
         <SectionTitle>Text size</SectionTitle>
-        <Card isDark={glaciaDark} padding={20}>
-          <SegmentedControl
-            segments={SIZE_SEGMENTS}
-            selectedIndex={SIZE_VALUES.indexOf(appearance.textSize)}
-            onChange={(i) => setAppearance({ textSize: SIZE_VALUES[i] })}
-            accessibilityLabel="Text size"
-            isDark={glaciaDark}
-          />
-          <T variant="body" style={styles.sample}>
-            Notifications, sessions and your profile all use this size.
-          </T>
-        </Card>
+        <SegmentedControl
+          segments={SIZE_SEGMENTS}
+          selectedIndex={SIZE_VALUES.indexOf(appearance.textSize)}
+          onChange={(i) => setAppearance({ textSize: SIZE_VALUES[i] })}
+          accessibilityLabel="Text size"
+          isDark={glaciaDark}
+        />
+        <T variant="body" style={styles.sample}>
+          Notifications, sessions and your profile all use this size.
+        </T>
       </View>
     </Screen>
   );

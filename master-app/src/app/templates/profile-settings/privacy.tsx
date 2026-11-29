@@ -5,8 +5,7 @@ import { Alert, Button, Field, Input, Switch } from "glacia-native";
 import { useAppState } from "./state";
 import {
   Figure,
-  ListCard,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
@@ -124,6 +123,7 @@ export default function PrivacyScreen() {
         <Button
           variant="filled"
           isDark={glaciaDark}
+          tint={accentColor(backdrop)}
           accessibilityLabel="Change password"
           onPress={handleChangePassword}
           style={styles.changeButton}
@@ -135,7 +135,7 @@ export default function PrivacyScreen() {
       {/* Two-factor */}
       <View>
         <SectionTitle>Two-factor authentication</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow
             title="Authenticator app"
             description={
@@ -151,7 +151,7 @@ export default function PrivacyScreen() {
               isDark={glaciaDark}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Sessions */}
@@ -167,44 +167,41 @@ export default function PrivacyScreen() {
             style={styles.alertBottom}
           />
         ) : null}
-        <ListCard>
-          {sessions.map((session, i) => (
-            <React.Fragment key={session.id}>
-              <View style={styles.sessionRow}>
-                <View style={styles.sessionText}>
-                  <T variant="body">{session.device}</T>
-                  <View style={styles.sessionMeta}>
-                    <T variant="caption" muted>
-                      {session.location} ·
-                    </T>
-                    <Figure variant="caption" muted>
-                      {session.lastActive}
-                    </Figure>
-                  </View>
+        <Ruled>
+          {sessions.map((session) => (
+            <View key={session.id} style={styles.sessionRow}>
+              <View style={styles.sessionText}>
+                <T variant="body">{session.device}</T>
+                <View style={styles.sessionMeta}>
+                  <T variant="caption" muted>
+                    {session.location} ·
+                  </T>
+                  <Figure variant="caption" muted>
+                    {session.lastActive}
+                  </Figure>
                 </View>
-                {session.current ? (
-                  <View style={styles.statusRow}>
-                    <StatusDot color={accentColor(backdrop)} />
-                    <T variant="caption" muted>
-                      This device
-                    </T>
-                  </View>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    isDark={glaciaDark}
-                    accessibilityLabel={`Revoke ${session.device}`}
-                    onPress={() => handleRevoke(session.id, session.device)}
-                  >
-                    Revoke
-                  </Button>
-                )}
               </View>
-              {i < sessions.length - 1 ? <RowSeparator /> : null}
-            </React.Fragment>
+              {session.current ? (
+                <View style={styles.statusRow}>
+                  <StatusDot color={accentColor(backdrop)} />
+                  <T variant="caption" muted>
+                    This device
+                  </T>
+                </View>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isDark={glaciaDark}
+                  accessibilityLabel={`Revoke ${session.device}`}
+                  onPress={() => handleRevoke(session.id, session.device)}
+                >
+                  Revoke
+                </Button>
+              )}
+            </View>
           ))}
-        </ListCard>
+        </Ruled>
         <Button
           variant="ghost"
           isDark={glaciaDark}
@@ -241,7 +238,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 12,
   },
   sessionText: {
