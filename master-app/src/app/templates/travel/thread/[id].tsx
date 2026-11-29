@@ -13,9 +13,10 @@ import {
   Avatar, Button, Input
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import { hostImageByName, useTravel, type ChatMsg } from "../state";
-import { Message, T, TypingIndicator } from "../ui";
+import { Message, T, TypingIndicator, accent } from "../ui";
 
 export default function ThreadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -131,12 +132,13 @@ export default function ThreadScreen() {
         <Button
           isDark={darkMode}
           variant="filled"
+          tint={accent(darkMode)}
           shape="circle"
           accessibilityLabel="Send message"
           disabled={draft.trim().length === 0}
           onPress={send}
         >
-          ↑
+          <HugeiconsIcon icon={ArrowUp01Icon} size={20} color="#ffffff" />
         </Button>
       </View>
     </KeyboardAvoidingView>

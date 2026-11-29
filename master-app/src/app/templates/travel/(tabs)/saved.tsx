@@ -1,10 +1,11 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card } from "glacia-native";
+import { Button } from "glacia-native";
+import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
 
 import { useTravel } from "../state";
-import { Screen, StayCard, T } from "../ui";
+import { accent, EmptyState, Screen, StayCard } from "../ui";
 
 export default function SavedScreen() {
   const { savedIds, stayById, darkMode } = useTravel();
@@ -15,23 +16,22 @@ export default function SavedScreen() {
   return (
     <Screen belowTabBar title="Saved">
       {saved.length === 0 ? (
-        <Card isDark={darkMode} padding={24} style={styles.empty}>
-          <T variant="heading" style={styles.center}>
-            Nothing saved yet
-          </T>
-          <T variant="body" muted style={styles.center}>
-            Your wishlist is empty. Browse stays and tap the heart to start a
-            shortlist for your next trip.
-          </T>
-          <Button
-            isDark={darkMode}
-            variant="filled"
-            accessibilityLabel="Explore stays"
-            onPress={() => router.push("/templates/travel/(tabs)")}
-          >
-            Explore stays
-          </Button>
-        </Card>
+        <EmptyState
+          icon={FavouriteIcon}
+          title="Nothing saved yet"
+          body="Your wishlist is empty. Browse stays and tap the heart to start a shortlist for your next trip."
+          action={
+            <Button
+              isDark={darkMode}
+              variant="filled"
+              tint={accent(darkMode)}
+              accessibilityLabel="Explore stays"
+              onPress={() => router.push("/templates/travel/(tabs)")}
+            >
+              Explore stays
+            </Button>
+          }
+        />
       ) : (
         <View style={styles.list}>
           {saved.map((stay) => (
@@ -44,7 +44,5 @@ export default function SavedScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { textAlign: "center" },
-  empty: { alignItems: "center", gap: 12 },
-  list: { gap: 16 },
+  list: { gap: 24 },
 });

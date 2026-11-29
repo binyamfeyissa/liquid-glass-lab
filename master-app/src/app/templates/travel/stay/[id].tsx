@@ -9,7 +9,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import {
   colors,
-  Avatar, Button, Card
+  Avatar, Button, Card, Separator
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
@@ -19,9 +19,10 @@ import {
   accent,
   Figure,
   HeartButton,
-  ListCard,
   Plate,
+  Rating,
   RowSeparator,
+  Ruled,
   SectionTitle,
   SERIF,
   T,
@@ -83,8 +84,9 @@ export default function StayDetailScreen() {
           <HeartButton stayId={stay.id} />
         </View>
 
-        {/* Gallery — horizontally paged composed panels + dots */}
+        {/* Gallery — edge-to-edge photographs, paged, with dots. */}
         <View
+          style={styles.gallery}
           onLayout={(e) => {
             setGalleryW(e.nativeEvent.layout.width);
           }}
@@ -101,8 +103,8 @@ export default function StayDetailScreen() {
                 <Plate
                   colors={panelColors[i]}
                   label={label}
-                  height={230}
-                  radius={20}
+                  height={260}
+                  radius={0}
                   fontSize={28}
                   image={[stay.image, stay.sleepImage, dest?.image][i]}
                 />
@@ -117,7 +119,7 @@ export default function StayDetailScreen() {
                   styles.dot,
                   {
                     backgroundColor:
-                      i === panel ? accent(darkMode) : "rgba(127,127,127,0.45)",
+                      i === panel ? accent(darkMode) : "rgba(255,255,255,0.55)",
                   },
                 ]}
               />
@@ -130,67 +132,69 @@ export default function StayDetailScreen() {
           <T variant="title" style={styles.stayTitle}>
             {stay.title}
           </T>
-          <T variant="body" muted>
-            {stay.type} · <Figure variant="body">{stay.rating.toFixed(2)}</Figure> ·{" "}
-            <Figure variant="body">{stay.reviewsCount}</Figure> reviews
-          </T>
-          <Card isDark={darkMode} padding={12} style={styles.factsCard}>
-            <View style={styles.factsRow}>
-              <Fact label="Guests" value={`${stay.guests}`} />
-              <Fact label="Bedrooms" value={`${stay.bedrooms}`} />
-              <Fact label="Beds" value={`${stay.beds}`} />
-              <Fact label="Baths" value={`${stay.baths}`} />
-            </View>
-          </Card>
+          <View style={styles.metaRow}>
+            <T variant="body" muted>
+              {stay.type} ·{" "}
+            </T>
+            <Rating value={stay.rating} />
+            <T variant="body" muted>
+              {" "}· <Figure variant="body">{stay.reviewsCount}</Figure> reviews
+            </T>
+          </View>
+          {/* Facts — an open row between two hairlines, not a card. */}
+          <Separator isDark={darkMode} inset={0} />
+          <View style={styles.factsRow}>
+            <Fact label="Guests" value={`${stay.guests}`} />
+            <Fact label="Bedrooms" value={`${stay.bedrooms}`} />
+            <Fact label="Beds" value={`${stay.beds}`} />
+            <Fact label="Baths" value={`${stay.baths}`} />
+          </View>
+          <Separator isDark={darkMode} inset={0} />
         </View>
 
-        {/* Host */}
-        <ListCard>
-          <View style={styles.hostRow}>
-            <Avatar name={stay.hostName} source={stay.hostImage} size="md" isDark={darkMode} />
-            <View style={styles.flex}>
-              <T variant="body">Hosted by {stay.hostName}</T>
-              <T variant="caption" muted>
-                Hosting since <Figure variant="caption">{stay.hostSince}</Figure>
-              </T>
-            </View>
-            <Button
-              isDark={darkMode}
-              size="sm"
-              accessibilityLabel={`Message ${stay.hostName}`}
-              onPress={() => router.push("/templates/travel/(tabs)/messages")}
-            >
-              Message
-            </Button>
+        {/* Host — an open row. */}
+        <View style={styles.hostRow}>
+          <Avatar name={stay.hostName} source={stay.hostImage} size="md" isDark={darkMode} />
+          <View style={styles.flex}>
+            <T variant="body">Hosted by {stay.hostName}</T>
+            <T variant="caption" muted>
+              Hosting since <Figure variant="caption">{stay.hostSince}</Figure>
+            </T>
           </View>
-        </ListCard>
+          <Button
+            isDark={darkMode}
+            size="sm"
+            accessibilityLabel={`Message ${stay.hostName}`}
+            onPress={() => router.push("/templates/travel/(tabs)/messages")}
+          >
+            Message
+          </Button>
+        </View>
 
         <T variant="body" style={styles.description}>
           {stay.description}
         </T>
 
-        {/* Amenities */}
+        {/* Amenities — a ruled list. */}
         <View>
           <SectionTitle>Amenities</SectionTitle>
-          <ListCard>
-            {stay.amenities.map((a, i) => (
-              <View key={a}>
-                {i > 0 ? <RowSeparator /> : null}
-                <View style={styles.amenityRow}>
-                  <HugeiconsIcon icon={Tick01Icon} size={16} color={darkMode ? colors.dark.muted : colors.light.muted} />
-                  <T variant="body">{a}</T>
-                </View>
+          <Ruled>
+            {stay.amenities.map((a) => (
+              <View key={a} style={styles.amenityRow}>
+                <HugeiconsIcon icon={Tick01Icon} size={16} color={darkMode ? colors.dark.muted : colors.light.muted} />
+                <T variant="body">{a}</T>
               </View>
             ))}
-          </ListCard>
+          </Ruled>
         </View>
 
-        {/* Reviews */}
+        {/* Reviews — open entries with hairlines between. */}
         <View>
           <SectionTitle>Reviews</SectionTitle>
-          <View style={styles.reviewList}>
-            {stay.reviews.map((review) => (
-              <ListCard key={review.author}>
+          <View>
+            {stay.reviews.map((review, i) => (
+              <View key={review.author}>
+                {i > 0 ? <RowSeparator inset={0} /> : null}
                 <View style={styles.reviewInner}>
                   <View style={styles.hostRowPlain}>
                     <Avatar name={review.author} source={review.image} size="sm" isDark={darkMode} />
@@ -203,7 +207,7 @@ export default function StayDetailScreen() {
                   </View>
                   <T variant="body">{review.text}</T>
                 </View>
-              </ListCard>
+              </View>
             ))}
           </View>
         </View>
@@ -211,7 +215,8 @@ export default function StayDetailScreen() {
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
-      {/* Sticky reserve bar with the price breakdown summary */}
+      {/* Sticky reserve bar with the price breakdown summary — glass,
+          floating, as a bar should be. */}
       <Card isDark={darkMode} padding={16} style={styles.reserveBar}>
         <View style={styles.reserveInner}>
           <View style={styles.flex}>
@@ -230,6 +235,7 @@ export default function StayDetailScreen() {
           <Button
             isDark={darkMode}
             variant="filled"
+            tint={accent(darkMode)}
             accessibilityLabel={`Reserve ${stay.title}`}
             onPress={() => router.push(`/templates/travel/book/${stay.id}`)}
           >
@@ -259,6 +265,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 24, paddingTop: 112, gap: 20 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   placeName: { fontFamily: SERIF },
+  gallery: { marginHorizontal: -24 },
   dots: {
     position: "absolute",
     bottom: 12,
@@ -271,15 +278,15 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   block: { gap: 8 },
   stayTitle: { fontFamily: SERIF },
-  factsCard: { marginTop: 8 },
-  factsRow: { flexDirection: "row", gap: 8 },
+  metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+  factsRow: { flexDirection: "row", gap: 8, paddingVertical: 12 },
   fact: {
     flex: 1,
     alignItems: "center",
     paddingVertical: 8,
     gap: 2,
   },
-  hostRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
+  hostRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   hostRowPlain: { flexDirection: "row", alignItems: "center", gap: 12 },
   description: { lineHeight: 24 },
   amenityRow: {
@@ -287,10 +294,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
-  reviewList: { gap: 12 },
-  reviewInner: { padding: 16, gap: 12 },
+  reviewInner: { paddingVertical: 16, gap: 12 },
   bottomSpacer: { height: 96 },
   reserveBar: {
     position: "absolute",

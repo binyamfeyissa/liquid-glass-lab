@@ -7,8 +7,9 @@ import {
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { useTravel } from "./state";
-import { ListCard, SectionTitle, StayCard, T } from "./ui";
+import { accent, EmptyState, RowSeparator, SectionTitle, StayCard, T } from "./ui";
 
 /** Price bands are defined in USD; the chips label them in the display currency. */
 const PRICE_BANDS: { id: string; label: string; test: (usd: number) => boolean }[] = [
@@ -66,9 +67,13 @@ export default function SearchScreen() {
         placeholder="City, country or stay name"
         accessibilityLabel="Search destinations and stays"
         returnKeyType="search"
+        prefix={
+          <HugeiconsIcon icon={Search01Icon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />
+        }
       />
 
-      <ListCard>
+      {/* Travellers — an open row, hairline below. */}
+      <View>
         <View style={styles.travellerRow}>
           <View style={styles.flex}>
             <T variant="body">Travellers</T>
@@ -85,7 +90,8 @@ export default function SearchScreen() {
             accessibilityLabel="Number of travellers"
           />
         </View>
-      </ListCard>
+        <RowSeparator inset={0} />
+      </View>
 
       <View>
         <SectionTitle>Price per night</SectionTitle>
@@ -118,25 +124,26 @@ export default function SearchScreen() {
           {query.trim() ? ` for ${query.trim()}` : ""}
         </SectionTitle>
         {results.length === 0 ? (
-          <ListCard style={styles.empty}>
-            <T variant="body" style={styles.center}>
-              No stays match those filters
-            </T>
-            <T variant="caption" muted style={styles.center}>
-              Try fewer travellers, a wider price range, or a different place name.
-            </T>
-            <Button
-              isDark={darkMode}
-              accessibilityLabel="Clear all filters"
-              onPress={() => {
-                setQuery("");
-                setTravellers(1);
-                setBandId("any");
-              }}
-            >
-              Clear filters
-            </Button>
-          </ListCard>
+          <EmptyState
+            icon={Search01Icon}
+            title="No stays match those filters"
+            body="Try fewer travellers, a wider price range, or a different place name."
+            action={
+              <Button
+                isDark={darkMode}
+                variant="filled"
+                tint={accent(darkMode)}
+                accessibilityLabel="Clear all filters"
+                onPress={() => {
+                  setQuery("");
+                  setTravellers(1);
+                  setBandId("any");
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
         ) : (
           <View style={styles.results}>
             {results.map((stay) => (
@@ -160,10 +167,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 16,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   chipRow: { gap: 8, paddingRight: 8 },
-  results: { gap: 16 },
-  empty: { padding: 20, gap: 10, alignItems: "center" },
-  center: { textAlign: "center" },
+  results: { gap: 24 },
 });

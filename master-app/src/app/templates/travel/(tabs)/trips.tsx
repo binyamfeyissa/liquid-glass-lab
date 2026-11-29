@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, SegmentedControl } from "glacia-native";
+import { Button, SegmentedControl } from "glacia-native";
+import Calendar03Icon from "@hugeicons/core-free-icons/Calendar03Icon";
 
 import {
   dateForOffset,
@@ -9,7 +10,7 @@ import {
   useTravel,
   type Booking,
 } from "../state";
-import { Figure, Plate, Screen, SERIF, StatusBadge, T } from "../ui";
+import { accent, EmptyState, Figure, Plate, Screen, SERIF, StatusBadge, T } from "../ui";
 
 const FILTERS = ["Upcoming", "Past", "Cancelled"];
 
@@ -35,30 +36,34 @@ export default function TripsScreen() {
       />
 
       {visible.length === 0 ? (
-        <Card isDark={darkMode} padding={24} style={styles.empty}>
-          <T variant="heading" style={styles.center}>
-            {filter === 0
+        <EmptyState
+          icon={Calendar03Icon}
+          title={
+            filter === 0
               ? "No trips coming up"
               : filter === 1
                 ? "No past trips yet"
-                : "No cancelled trips"}
-          </T>
-          <T variant="body" muted style={styles.center}>
-            {filter === 0
+                : "No cancelled trips"
+          }
+          body={
+            filter === 0
               ? "When you book a stay, it will show up here with everything you need for the trip."
-              : "Trips you finish or cancel will be filed here."}
-          </T>
-          {filter === 0 ? (
-            <Button
-              isDark={darkMode}
-              variant="filled"
-              accessibilityLabel="Explore stays"
-              onPress={() => router.push("/templates/travel/(tabs)")}
-            >
-              Explore stays
-            </Button>
-          ) : null}
-        </Card>
+              : "Trips you finish or cancel will be filed here."
+          }
+          action={
+            filter === 0 ? (
+              <Button
+                isDark={darkMode}
+                variant="filled"
+                tint={accent(darkMode)}
+                accessibilityLabel="Explore stays"
+                onPress={() => router.push("/templates/travel/(tabs)")}
+              >
+                Explore stays
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <View style={styles.list}>
           {visible.map((booking) => (
@@ -70,6 +75,8 @@ export default function TripsScreen() {
   );
 }
 
+/** A trip as an open entry: the stay photograph, then the booking facts
+ *  in plain rows on the backdrop — not a card of cards. */
 function TripCard({ booking }: { booking: Booking }) {
   const { stayById, destinationById, price, darkMode } = useTravel();
   const stay = stayById(booking.stayId);
@@ -79,17 +86,12 @@ function TripCard({ booking }: { booking: Booking }) {
   const checkOut = dateForOffset(booking.checkInOffset + booking.nights);
 
   return (
-    <Card
-      isDark={darkMode}
-      padding={12}
-      onPress={() => router.push(`/templates/travel/trip/${booking.id}`)}
-      accessibilityLabel={`Trip to ${dest?.city}: ${stay.title}`}
-    >
+    <View>
       <Plate
         colors={stay.colors}
         label={dest?.city ?? "Wayfare"}
-        height={130}
-        radius={12}
+        height={180}
+        radius={16}
         fontSize={28}
         image={stay.image}
       />
@@ -111,17 +113,22 @@ function TripCard({ booking }: { booking: Booking }) {
           <Figure variant="caption">{price(booking.totalUSD)}</Figure> · Ref{" "}
           <Figure variant="caption">{booking.ref}</Figure>
         </T>
+        <Button
+          isDark={darkMode}
+          accessibilityLabel={`Trip to ${dest?.city}: ${stay.title}`}
+          onPress={() => router.push(`/templates/travel/trip/${booking.id}`)}
+        >
+          View trip
+        </Button>
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { textAlign: "center" },
-  empty: { alignItems: "center", gap: 12 },
-  list: { gap: 16 },
-  meta: { paddingHorizontal: 4, paddingTop: 12, paddingBottom: 4, gap: 4 },
+  list: { gap: 24 },
+  meta: { paddingTop: 12, gap: 4 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   placeName: { fontFamily: SERIF },
 });
