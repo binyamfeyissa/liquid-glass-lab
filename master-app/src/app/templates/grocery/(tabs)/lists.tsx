@@ -1,22 +1,28 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, Field, Input, Sheet, Toast } from "glacia-native";
+import { Button, Field, Input, Sheet, Toast } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
 
 import { productById } from "../data";
 import { useBasket, type ShoppingList } from "../state";
 import {
   CartBar,
   Figure,
-  RowSeparator,
+  Ruled,
   Screen,
-  SectionTitle,
   T,
   accentColor,
   money,
 } from "../ui";
 
-function ListCard({ list }: { list: ShoppingList }) {
+/**
+ * One list, as a ruled checklist: the name and total up top, the items
+ * as ruled rows, the add-all action below. An item already in the cart
+ * is the completed state — an accent check and the words "In cart".
+ */
+function ListSection({ list }: { list: ShoppingList }) {
   const basket = useBasket();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addedAll, setAddedAll] = useState(false);
@@ -27,7 +33,7 @@ function ListCard({ list }: { list: ShoppingList }) {
   );
 
   return (
-    <Card isDark={basket.darkMode} padding={16}>
+    <View>
       <View style={styles.listHead}>
         <View style={styles.flex}>
           <T variant="heading">{list.name}</T>
@@ -39,7 +45,7 @@ function ListCard({ list }: { list: ShoppingList }) {
           <Button
             isDark={basket.darkMode}
             accessibilityLabel={`Confirm delete of ${list.name}`}
-            variant="filled"
+            variant="ghost"
             size="sm"
             onPress={() => basket.deleteList(list.id)}
           >
@@ -58,55 +64,60 @@ function ListCard({ list }: { list: ShoppingList }) {
         )}
       </View>
 
-      <View style={styles.items}>
-        {list.items.map((item, i) => {
+      <Ruled>
+        {list.items.map((item) => {
           const product = productById(item.productId);
           const inCart = basket.qtyOf(item.productId);
           return (
-            <View key={item.productId}>
-              {i > 0 ? <RowSeparator /> : null}
-              <View style={styles.itemRow}>
-                <View style={styles.flex}>
-                  <T variant="body" numberOfLines={1}>
-                    {product.name}
-                  </T>
-                  <Figure variant="caption" muted style={styles.description}>
-                    {item.qty} × {money(product.price)} / {product.unit}
-                  </Figure>
-                </View>
-                {inCart >= item.qty ? (
+            <View key={item.productId} style={styles.itemRow}>
+              <View style={styles.flex}>
+                <T variant="body" numberOfLines={1}>
+                  {product.name}
+                </T>
+                <Figure variant="caption" muted style={styles.description}>
+                  {item.qty} × {money(product.price)} / {product.unit}
+                </Figure>
+              </View>
+              {inCart >= item.qty ? (
+                <View style={styles.inCart}>
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle01Icon}
+                    size={18}
+                    color={accentColor(basket.backdrop)}
+                  />
                   <T
                     variant="caption"
                     style={{ color: accentColor(basket.backdrop) }}
                   >
                     In cart
                   </T>
-                ) : (
-                  <Button
-                    isDark={basket.darkMode}
-                    accessibilityLabel={`Add ${product.name} from ${list.name} to cart`}
-                    size="sm"
-                    onPress={() => basket.addListItemToCart(list.id, item.productId)}
-                  >
-                    Add
-                  </Button>
-                )}
-              </View>
+                </View>
+              ) : (
+                <Button
+                  isDark={basket.darkMode}
+                  accessibilityLabel={`Add ${product.name} from ${list.name} to cart`}
+                  size="sm"
+                  onPress={() => basket.addListItemToCart(list.id, item.productId)}
+                >
+                  Add
+                </Button>
+              )}
             </View>
           );
         })}
-        {list.items.length === 0 ? (
-          <T variant="body" muted style={styles.empty}>
-            This list is empty
-          </T>
-        ) : null}
-      </View>
+      </Ruled>
+      {list.items.length === 0 ? (
+        <T variant="body" muted style={styles.empty}>
+          This list is empty
+        </T>
+      ) : null}
 
       {list.items.length > 0 ? (
         <Button
           isDark={basket.darkMode}
           accessibilityLabel={`Add all of ${list.name} to cart`}
           variant="filled"
+          tint={accentColor(basket.backdrop)}
           style={styles.addAll}
           onPress={() => {
             basket.addListToCart(list.id);
@@ -126,7 +137,7 @@ function ListCard({ list }: { list: ShoppingList }) {
           Go to cart
         </Button>
       ) : null}
-    </Card>
+    </View>
   );
 }
 
@@ -156,6 +167,7 @@ export default function ListsScreen() {
           isDark={basket.darkMode}
           accessibilityLabel="Create a new shopping list"
           variant="filled"
+          tint={accentColor(basket.backdrop)}
           size="lg"
           onPress={() => setSheetOpen(true)}
         >
@@ -163,10 +175,7 @@ export default function ListsScreen() {
         </Button>
 
         {basket.lists.map((list) => (
-          <View key={list.id}>
-            <SectionTitle>{list.name}</SectionTitle>
-            <ListCard list={list} />
-          </View>
+          <ListSection key={list.id} list={list} />
         ))}
 
         {basket.lists.length === 0 ? (
@@ -176,7 +185,7 @@ export default function ListsScreen() {
           </T>
         ) : null}
       </Screen>
-      <CartBar />
+      <CartBar aboveTabBar />
 
       <Sheet
         visible={sheetOpen}
@@ -204,6 +213,7 @@ export default function ListsScreen() {
             isDark={basket.darkMode}
             accessibilityLabel="Create list"
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="lg"
             onPress={create}
           >
@@ -238,19 +248,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12,
-  },
-  items: {
-    marginTop: 8,
+    paddingHorizontal: 16,
+    marginBottom: 8,
   },
   itemRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 4,
+    paddingHorizontal: 16,
     gap: 12,
+  },
+  inCart: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
   },
   empty: {
     paddingVertical: 12,
+    paddingHorizontal: 16,
   },
   addAll: {
     marginTop: 12,

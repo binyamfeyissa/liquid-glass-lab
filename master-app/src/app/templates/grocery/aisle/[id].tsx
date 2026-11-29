@@ -7,10 +7,10 @@ import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import { aisleById, productsInAisle } from "../data";
 import { useBasket } from "../state";
 import {
+  AisleIcon,
   CartBar,
-  ListCard,
   ProductRow,
-  RowSeparator,
+  Ruled,
   T,
 } from "../ui";
 
@@ -34,6 +34,7 @@ export default function AisleScreen() {
             isDark={basket.darkMode}
             icon={<HugeiconsIcon icon={ChevronLeftIcon} size={20} color={colors[basket.darkMode ? "dark" : "light"].foreground} />}
           />
+          <AisleIcon aisle={aisle} />
           <View style={styles.flex}>
             <T variant="title">{aisle.name}</T>
             <T variant="body" muted style={styles.subtitle}>
@@ -42,14 +43,11 @@ export default function AisleScreen() {
           </View>
         </View>
 
-        <ListCard>
-          {items.map((product, i) => (
-            <View key={product.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <ProductRow product={product} />
-            </View>
+        <Ruled>
+          {items.map((product) => (
+            <ProductRow key={product.id} product={product} />
           ))}
-        </ListCard>
+        </Ruled>
       </ScrollView>
       <CartBar />
     </View>

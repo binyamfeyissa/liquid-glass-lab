@@ -5,7 +5,7 @@ import { colors, Button, Field, IconButton, Input, RadioGroup } from "glacia-nat
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import { useBasket, type Order } from "./state";
-import { Figure, ListCard, RowSeparator, SectionTitle, T, money } from "./ui";
+import { Figure, Panel, RowSeparator, Ruled, SectionTitle, T, accentColor, money } from "./ui";
 
 export default function CheckoutScreen() {
   const basket = useBasket();
@@ -43,38 +43,41 @@ export default function CheckoutScreen() {
           <Figure variant="body" muted style={styles.successText}>
             Order {placed.number} · {money(placed.total)}
           </Figure>
-          <ListCard style={styles.pad}>
-            <View style={styles.totalRow}>
-              <T variant="body" muted>
-                Arriving
-              </T>
-              <Figure variant="body">{placed.slotLabel}</Figure>
-            </View>
-            <View style={styles.totalRow}>
-              <T variant="body" muted>
-                Deliver to
-              </T>
-              <T variant="body">{placed.addressLabel}</T>
-            </View>
-            <View style={styles.totalRow}>
-              <T variant="body" muted>
-                Paid with
-              </T>
-              <T variant="body">{placed.paymentLabel}</T>
-            </View>
-            <View style={styles.totalRow}>
-              <T variant="body" muted>
-                Items
-              </T>
-              <Figure variant="body">
-                {placed.lines.reduce((s, l) => s + l.qty, 0)}
-              </Figure>
-            </View>
-          </ListCard>
+          <View style={styles.wide}>
+            <Ruled>
+              <View style={styles.totalRow}>
+                <T variant="body" muted>
+                  Arriving
+                </T>
+                <Figure variant="body">{placed.slotLabel}</Figure>
+              </View>
+              <View style={styles.totalRow}>
+                <T variant="body" muted>
+                  Deliver to
+                </T>
+                <T variant="body">{placed.addressLabel}</T>
+              </View>
+              <View style={styles.totalRow}>
+                <T variant="body" muted>
+                  Paid with
+                </T>
+                <T variant="body">{placed.paymentLabel}</T>
+              </View>
+              <View style={styles.totalRow}>
+                <T variant="body" muted>
+                  Items
+                </T>
+                <Figure variant="body">
+                  {placed.lines.reduce((s, l) => s + l.qty, 0)}
+                </Figure>
+              </View>
+            </Ruled>
+          </View>
           <Button
             isDark={basket.darkMode}
             accessibilityLabel="View my orders"
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="lg"
             style={styles.wide}
             onPress={() => router.replace("/templates/grocery/(tabs)/orders")}
@@ -119,121 +122,116 @@ export default function CheckoutScreen() {
       {/* Address */}
       <View>
         <SectionTitle>Deliver to</SectionTitle>
-        <ListCard style={styles.pad}>
-          <RadioGroup
-            accessibilityLabel="Delivery address"
-            isDark={basket.darkMode}
-            value={basket.selectedAddressId}
-            onValueChange={basket.setSelectedAddressId}
-            options={basket.addresses.map((a) => ({
-              value: a.id,
-              label: a.label,
-              description: `${a.line}, ${a.city}`,
-            }))}
-          />
-          {addingAddress ? (
-            <View style={styles.addressForm}>
-              <Field label="Label" isDark={basket.darkMode}>
-                <Input
-                  isDark={basket.darkMode}
-                  value={label}
-                  onChangeText={setLabel}
-                  placeholder="e.g. Parents' house"
-                  accessibilityLabel="Address label"
-                />
-              </Field>
-              <Field label="Street address" isDark={basket.darkMode}>
-                <Input
-                  isDark={basket.darkMode}
-                  value={line}
-                  onChangeText={setLine}
-                  placeholder="Street and number"
-                  accessibilityLabel="Street address"
-                />
-              </Field>
-              <Field label="City" error={addressError} isDark={basket.darkMode}>
-                <Input
-                  isDark={basket.darkMode}
-                  value={city}
-                  onChangeText={setCity}
-                  placeholder="City"
-                  accessibilityLabel="City"
-                  invalid={!!addressError}
-                />
-              </Field>
-              <Button
+        <RadioGroup
+          accessibilityLabel="Delivery address"
+          isDark={basket.darkMode}
+          value={basket.selectedAddressId}
+          onValueChange={basket.setSelectedAddressId}
+          options={basket.addresses.map((a) => ({
+            value: a.id,
+            label: a.label,
+            description: `${a.line}, ${a.city}`,
+          }))}
+        />
+        {addingAddress ? (
+          <Panel style={styles.addressForm}>
+            <Field label="Label" isDark={basket.darkMode}>
+              <Input
                 isDark={basket.darkMode}
-                accessibilityLabel="Save address"
-                variant="filled"
-                onPress={saveAddress}
-              >
-                Save address
-              </Button>
-              <Button
+                value={label}
+                onChangeText={setLabel}
+                placeholder="e.g. Parents' house"
+                accessibilityLabel="Address label"
+              />
+            </Field>
+            <Field label="Street address" isDark={basket.darkMode}>
+              <Input
                 isDark={basket.darkMode}
-                accessibilityLabel="Cancel adding address"
-                variant="ghost"
-                onPress={() => setAddingAddress(false)}
-              >
-                Cancel
-              </Button>
-            </View>
-          ) : (
+                value={line}
+                onChangeText={setLine}
+                placeholder="Street and number"
+                accessibilityLabel="Street address"
+              />
+            </Field>
+            <Field label="City" error={addressError} isDark={basket.darkMode}>
+              <Input
+                isDark={basket.darkMode}
+                value={city}
+                onChangeText={setCity}
+                placeholder="City"
+                accessibilityLabel="City"
+                invalid={!!addressError}
+              />
+            </Field>
             <Button
               isDark={basket.darkMode}
-              accessibilityLabel="Add a new address"
-              variant="ghost"
-              onPress={() => setAddingAddress(true)}
+              accessibilityLabel="Save address"
+              variant="filled"
+              tint={accentColor(basket.backdrop)}
+              onPress={saveAddress}
             >
-              Add a new address
+              Save address
             </Button>
-          )}
-        </ListCard>
+            <Button
+              isDark={basket.darkMode}
+              accessibilityLabel="Cancel adding address"
+              variant="ghost"
+              onPress={() => setAddingAddress(false)}
+            >
+              Cancel
+            </Button>
+          </Panel>
+        ) : (
+          <Button
+            isDark={basket.darkMode}
+            accessibilityLabel="Add a new address"
+            variant="ghost"
+            onPress={() => setAddingAddress(true)}
+          >
+            Add a new address
+          </Button>
+        )}
       </View>
 
       {/* Slot */}
       <View>
         <SectionTitle>Delivery slot</SectionTitle>
-        <ListCard style={styles.pad}>
-          <View style={styles.slotRow}>
-            <View style={styles.flex}>
-              <Figure variant="body">
-                {basket.slot.dateLabel} · {basket.slot.windowLabel}
-              </Figure>
-            </View>
-            <Button
-              isDark={basket.darkMode}
-              accessibilityLabel="Change delivery slot"
-              variant="ghost"
-              size="sm"
-              onPress={() => router.push("/templates/grocery/slot")}
-            >
-              Change
-            </Button>
+        <View style={styles.slotRow}>
+          <View style={styles.flex}>
+            <Figure variant="body">
+              {basket.slot.dateLabel} · {basket.slot.windowLabel}
+            </Figure>
           </View>
-        </ListCard>
+          <Button
+            isDark={basket.darkMode}
+            accessibilityLabel="Change delivery slot"
+            variant="ghost"
+            size="sm"
+            onPress={() => router.push("/templates/grocery/slot")}
+          >
+            Change
+          </Button>
+        </View>
       </View>
 
       {/* Payment */}
       <View>
         <SectionTitle>Payment</SectionTitle>
-        <ListCard style={styles.pad}>
-          <RadioGroup
-            accessibilityLabel="Payment method"
-            isDark={basket.darkMode}
-            value={basket.selectedPaymentId}
-            onValueChange={basket.setSelectedPaymentId}
-            options={basket.paymentMethods.map((p) => ({
-              value: p.id,
-              label: p.label,
-              description: p.detail,
-            }))}
-          />
-        </ListCard>
+        <RadioGroup
+          accessibilityLabel="Payment method"
+          isDark={basket.darkMode}
+          value={basket.selectedPaymentId}
+          onValueChange={basket.setSelectedPaymentId}
+          options={basket.paymentMethods.map((p) => ({
+            value: p.id,
+            label: p.label,
+            description: p.detail,
+          }))}
+        />
       </View>
 
-      {/* Summary */}
-      <ListCard style={styles.pad}>
+      {/* Summary — a receipt, not a card */}
+      <View style={styles.totals}>
         <View style={styles.totalRow}>
           <T variant="body" muted>
             Subtotal
@@ -248,17 +246,20 @@ export default function CheckoutScreen() {
             {basket.deliveryFee === 0 ? "Free" : money(basket.deliveryFee)}
           </Figure>
         </View>
-        <RowSeparator />
+      </View>
+      <RowSeparator />
+      <View style={styles.totals}>
         <View style={styles.totalRow}>
           <T variant="heading">Total</T>
           <Figure variant="heading">{money(basket.cartTotal)}</Figure>
         </View>
-      </ListCard>
+      </View>
 
       <Button
         isDark={basket.darkMode}
         accessibilityLabel="Place order"
         variant="filled"
+        tint={accentColor(basket.backdrop)}
         size="lg"
         disabled={basket.cart.length === 0}
         onPress={() => setPlaced(basket.placeOrder())}
@@ -285,9 +286,6 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 4,
   },
-  pad: {
-    padding: 16,
-  },
   addressForm: {
     gap: 12,
     marginTop: 12,
@@ -296,12 +294,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    paddingHorizontal: 16,
+  },
+  totals: {
+    paddingHorizontal: 16,
   },
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingVertical: 8,
+    paddingHorizontal: 16,
     gap: 12,
   },
   success: {

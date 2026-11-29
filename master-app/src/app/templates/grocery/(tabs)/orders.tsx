@@ -1,13 +1,29 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Badge, Button, Card } from "glacia-native";
+import { Button } from "glacia-native";
 
 import { productById } from "../data";
 import { useBasket, type Order } from "../state";
-import { CartBar, Figure, Screen, T, money } from "../ui";
+import {
+  CartBar,
+  Figure,
+  RowSeparator,
+  Screen,
+  StatusLine,
+  T,
+  accentColor,
+  inkColor,
+  money,
+} from "../ui";
 
-function OrderCard({ order }: { order: Order }) {
+/**
+ * One order as a receipt: number and status up top, the items and
+ * delivery facts in the middle, the total and the reorder action at
+ * the foot. The status is a dot and a word — Scheduled is live (leaf),
+ * Delivered is finished (ink).
+ */
+function OrderReceipt({ order }: { order: Order }) {
   const basket = useBasket();
   const [reordered, setReordered] = useState(false);
   const itemCount = order.lines.reduce((s, l) => s + l.qty, 0);
@@ -16,7 +32,7 @@ function OrderCard({ order }: { order: Order }) {
     .join(", ");
 
   return (
-    <Card isDark={basket.darkMode} padding={16}>
+    <View>
       <View style={styles.head}>
         <View style={styles.flex}>
           <T variant="heading">{order.number}</T>
@@ -24,9 +40,14 @@ function OrderCard({ order }: { order: Order }) {
             {order.placedLabel} · {itemCount} items
           </T>
         </View>
-        <Badge tone="muted" isDark={basket.darkMode}>
-          {order.status}
-        </Badge>
+        <StatusLine
+          color={
+            order.status === "Scheduled"
+              ? accentColor(basket.backdrop)
+              : inkColor(basket.darkMode)
+          }
+          label={order.status}
+        />
       </View>
 
       <T variant="body" numberOfLines={2} style={styles.names}>
@@ -42,6 +63,9 @@ function OrderCard({ order }: { order: Order }) {
         </T>
       </View>
 
+      <View style={styles.receiptRule}>
+        <RowSeparator />
+      </View>
       <View style={styles.foot}>
         <Figure variant="heading">{money(order.total)}</Figure>
         {reordered ? (
@@ -49,6 +73,7 @@ function OrderCard({ order }: { order: Order }) {
             isDark={basket.darkMode}
             accessibilityLabel="Go to cart"
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="sm"
             onPress={() => router.push("/templates/grocery/cart")}
           >
@@ -59,6 +84,7 @@ function OrderCard({ order }: { order: Order }) {
             isDark={basket.darkMode}
             accessibilityLabel={`Reorder ${order.number}`}
             variant="filled"
+            tint={accentColor(basket.backdrop)}
             size="sm"
             onPress={() => {
               basket.reorder(order.id);
@@ -69,7 +95,7 @@ function OrderCard({ order }: { order: Order }) {
           </Button>
         )}
       </View>
-    </Card>
+    </View>
   );
 }
 
@@ -88,6 +114,7 @@ export default function OrdersScreen() {
               isDark={basket.darkMode}
               accessibilityLabel="Browse groceries"
               variant="filled"
+              tint={accentColor(basket.backdrop)}
               size="lg"
               onPress={() => router.replace("/templates/grocery/(tabs)")}
             >
@@ -96,11 +123,11 @@ export default function OrdersScreen() {
           </View>
         ) : (
           basket.orders.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderReceipt key={order.id} order={order} />
           ))
         )}
       </Screen>
-      <CartBar />
+      <CartBar aboveTabBar />
     </View>
   );
 }
@@ -113,19 +140,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 12,
+    paddingHorizontal: 16,
   },
   names: {
     marginTop: 8,
+    paddingHorizontal: 16,
   },
   meta: {
     gap: 4,
     marginTop: 8,
+    paddingHorizontal: 16,
+  },
+  receiptRule: {
+    marginTop: 12,
   },
   foot: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 16,
+    paddingHorizontal: 16,
   },
   empty: {
     alignItems: "center",

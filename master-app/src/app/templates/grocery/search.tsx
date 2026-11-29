@@ -8,9 +8,8 @@ import { PRODUCTS, aisleById } from "./data";
 import { useBasket } from "./state";
 import {
   CartBar,
-  ListCard,
   ProductRow,
-  RowSeparator,
+  Ruled,
   SectionTitle,
   T,
 } from "./ui";
@@ -108,14 +107,11 @@ export default function SearchScreen() {
             <SectionTitle>
               {results.length} {results.length === 1 ? "result" : "results"}
             </SectionTitle>
-            <ListCard>
-              {results.map((product, i) => (
-                <View key={product.id}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <ProductRow product={product} />
-                </View>
+            <Ruled>
+              {results.map((product) => (
+                <ProductRow key={product.id} product={product} />
               ))}
-            </ListCard>
+            </Ruled>
           </View>
         )}
       </ScrollView>
