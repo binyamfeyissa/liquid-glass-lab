@@ -1,6 +1,14 @@
 import React, { useState, type ComponentType, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
+import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
+import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
+import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
+import Share01Icon from "@hugeicons/core-free-icons/Share01Icon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import {
+  colors,
   Accordion,
   ActionSheet,
   Alert,
@@ -714,31 +722,32 @@ function GroupDemo() {
 
 function IconButtonDemo() {
   const { isDark } = useBackdropMode();
+  const iconColor = colors[isDark ? "dark" : "light"].foreground;
   return (
     <Row>
       <IconButton
         isDark={isDark}
         accessibilityLabel="Back"
-        icon={<Text isDark={isDark}>‹</Text>}
+        icon={<HugeiconsIcon icon={ArrowLeft01Icon} size={22} color={iconColor} />}
         onPress={() => {}}
       />
       <IconButton
         isDark={isDark}
         accessibilityLabel="Share"
         size="lg"
-        icon={<Text isDark={isDark}>↗</Text>}
+        icon={<HugeiconsIcon icon={Share01Icon} size={24} color={iconColor} />}
         onPress={() => {}}
       />
       <IconButton
         isDark={isDark}
         accessibilityLabel="Favourite"
-        icon={<Text isDark={isDark}>★</Text>}
+        icon={<HugeiconsIcon icon={FavouriteIcon} size={22} color={iconColor} />}
         onPress={() => {}}
       />
       <IconButton
         isDark={isDark}
         accessibilityLabel="Add"
-        icon={<Text isDark={isDark}>＋</Text>}
+        icon={<HugeiconsIcon icon={PlusSignIcon} size={22} color={iconColor} />}
         onPress={() => {}}
       />
     </Row>
@@ -1129,7 +1138,7 @@ function TextDemo() {
   return (
     <View style={styles.stack}>
       <Text isDark={isDark} variant="title">
-        Good morning — title
+        Good morning
       </Text>
       <Text isDark={isDark} variant="heading">
         A heading
@@ -1256,6 +1265,7 @@ function ToggleGroupDemo() {
 
 function ToolbarDemo() {
   const { isDark } = useBackdropMode();
+  const iconColor = colors[isDark ? "dark" : "light"].foreground;
   return (
     <Toolbar
       isDark={isDark}
@@ -1264,7 +1274,7 @@ function ToolbarDemo() {
         <IconButton
           isDark={isDark}
           accessibilityLabel="Back"
-          icon={<Text isDark={isDark}>‹</Text>}
+          icon={<HugeiconsIcon icon={ChevronLeftIcon} size={22} color={iconColor} />}
           onPress={() => {}}
         />
       }
@@ -1272,7 +1282,7 @@ function ToolbarDemo() {
         <IconButton
           isDark={isDark}
           accessibilityLabel="Share"
-          icon={<Text isDark={isDark}>↗</Text>}
+          icon={<HugeiconsIcon icon={Share01Icon} size={22} color={iconColor} />}
           onPress={() => {}}
         />
       }
@@ -1282,12 +1292,11 @@ function ToolbarDemo() {
 
 function TooltipDemo() {
   const { isDark } = useBackdropMode();
+  const iconColor = colors[isDark ? "dark" : "light"].foreground;
   return (
     <View style={styles.stack}>
       <Tooltip isDark={isDark} label="Add to favourites">
-        <Text isDark={isDark} variant="title">
-          ★
-        </Text>
+        <HugeiconsIcon icon={StarIcon} size={28} color={iconColor} />
       </Tooltip>
       <Text isDark={isDark} variant="caption" muted>
         Press and hold the star.

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Card, Text } from "glacia-native";
+import { Text } from "glacia-native";
 
 import { COMPONENTS } from "../../components";
 import { DEMOS } from "../../component-demos";
@@ -49,6 +49,19 @@ export default function ComponentDetail() {
 
   const Demo = entry ? DEMOS[entry.slug] : undefined;
 
+  // Long names must fit on ONE line: at 40pt "SegmentedControl"
+  // (17 chars) is ~394pt wide, wider than the 353pt content column, so it
+  // wrapped mid-word ("SegmentedContro" + "l"). Scale the title down from
+  // the name length (0.58em average glyph, 330pt of usable width) — only
+  // SegmentedControl actually shrinks, to 33pt; everything else stays 40pt.
+  // numberOfLines={1} guarantees one line even on a narrower phone.
+  const titleFontSize = entry
+    ? Math.max(
+        24,
+        Math.min(40, Math.floor(330 / (entry.name.length * 0.58))),
+      )
+    : 40;
+
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
@@ -60,16 +73,27 @@ export default function ComponentDetail() {
       </View>
       {entry && Demo ? (
         <>
-          <Text isDark={isDark} variant="title" style={styles.title}>
+          <Text
+            isDark={isDark}
+            variant="title"
+            numberOfLines={1}
+            style={[
+              styles.title,
+              {
+                fontSize: titleFontSize,
+                lineHeight: Math.round(titleFontSize * 1.15),
+              },
+            ]}
+          >
             {entry.name}
           </Text>
           <Text isDark={isDark} variant="caption" muted style={styles.subtitle}>
             {entry.blurb} — tap ◐ above to switch Dark / Light / Photo
             while recording.
           </Text>
-          <Card isDark={isDark} style={styles.demoCard}>
+          <View style={styles.demo}>
             <Demo />
-          </Card>
+          </View>
         </>
       ) : (
         <>
@@ -94,7 +118,11 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   flex: { flex: 1 },
-  title: { fontSize: 40, letterSpacing: -0.6, marginTop: 4 },
+  // The title variant's own lineHeight is 34pt, shorter than this 40pt
+  // override — descenders (ToggleGroup, MorphGroup) would clip. The entry
+  // title sets its own lineHeight from its scaled size; this is only the
+  // short "Not found" fallback, which has no descenders.
+  title: { fontSize: 40, lineHeight: 46, letterSpacing: -0.6, marginTop: 4 },
   subtitle: { marginTop: 6 },
-  demoCard: { marginTop: 16, padding: 16 },
+  demo: { marginTop: 16 },
 });
