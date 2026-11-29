@@ -1,7 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Badge, Button, Card, Select, Slider } from "glacia-native";
+import { Badge, Button, Select, Slider } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Bathtub01Icon from "@hugeicons/core-free-icons/Bathtub01Icon";
+import BedDoubleIcon from "@hugeicons/core-free-icons/BedDoubleIcon";
+import RulerIcon from "@hugeicons/core-free-icons/RulerIcon";
+import Tick01Icon from "@hugeicons/core-free-icons/Tick01Icon";
 
 import {
   MORTGAGE_RATE,
@@ -14,40 +19,30 @@ import {
 import { useHomes } from "../state";
 import {
   AgentLine,
+  EmptyState,
+  FactRow,
   Figure,
-  ListCard,
+  Panel,
   PropertyVisual,
-  RowSeparator,
+  Ruled,
   SaveButton,
   SectionTitle,
   StackHeader,
   T,
+  accentColor,
   SERIF,
 } from "../ui";
+import { colors as glaciaColors } from "glacia-native";
 
 const YEAR_OPTIONS = [10, 15, 20, 25, 30].map((y) => ({
   label: `${y} years`,
   value: String(y),
 }));
 
-function Fact({ label, value, figure = false }: { label: string; value: string; figure?: boolean }) {
-  return (
-    <View style={styles.fact}>
-      <T variant="caption" muted>
-        {label}
-      </T>
-      {figure ? (
-        <Figure variant="body">{value}</Figure>
-      ) : (
-        <T variant="body">{value}</T>
-      )}
-    </View>
-  );
-}
-
 export default function PropertyScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { darkMode } = useHomes();
+  const { backdrop, darkMode } = useHomes();
+  const { width } = useWindowDimensions();
   const property = propertyById(id ?? "");
 
   const [depositPct, setDepositPct] = useState(20);
@@ -62,16 +57,15 @@ export default function PropertyScreen() {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         <StackHeader title="Home not found" />
-        <Card isDark={darkMode} padding={20}>
-          <T variant="body">This home is no longer listed</T>
-          <T variant="caption" muted style={styles.hint}>
-            It may have been sold — browse the latest homes instead
-          </T>
-        </Card>
+        <EmptyState
+          title="This home is no longer listed"
+          hint="It may have been sold — browse the latest homes instead"
+        />
         <Button
           variant="filled"
           accessibilityLabel="Back to home"
           isDark={darkMode}
+          tint={accentColor(backdrop)}
           onPress={() => router.replace("/templates/homes")}
         >
           Back to home
@@ -82,6 +76,10 @@ export default function PropertyScreen() {
 
   const agent = agentOf(property);
   const depositAmount = (property.price * depositPct) / 100;
+  const muted = glaciaColors[darkMode ? "dark" : "light"].muted;
+  // Gallery slides span the full content width (screen minus the 24pt
+  // page margins), so the photograph — not a card — is the hero.
+  const slideWidth = width - 48;
 
   return (
     <ScrollView
@@ -95,7 +93,7 @@ export default function PropertyScreen() {
         titleStyle={{ fontFamily: SERIF }}
       />
 
-      {/* Gallery — three tonal views of the same home */}
+      {/* Gallery — three views of the same home, full-bleed slides */}
       <ScrollView
         horizontal
         pagingEnabled
@@ -103,8 +101,8 @@ export default function PropertyScreen() {
         contentContainerStyle={styles.gallery}
       >
         {[0, 1, 2].map((variant) => (
-          <View key={variant} style={styles.gallerySlide}>
-            <PropertyVisual property={property} height={232} variant={variant} radius={16} image={property.image} />
+          <View key={variant} style={[styles.gallerySlide, { width: slideWidth }]}>
+            <PropertyVisual property={property} height={260} variant={variant} radius={16} image={property.image} />
             <View style={styles.galleryTag}>
               <Badge tone="muted" isDark={darkMode}>
                 {variant === 0 ? "Front" : variant === 1 ? "Golden hour" : "Evening"}
@@ -132,47 +130,60 @@ export default function PropertyScreen() {
         <SaveButton propertyId={property.id} large />
       </View>
 
-      {/* Facts */}
+      {/* Facts — a ledger, not a grid in a card */}
       <View>
         <SectionTitle>Facts</SectionTitle>
-        <ListCard>
-          <View style={styles.factGrid}>
-            <Fact label="Bedrooms" value={String(property.beds)} figure />
-            <Fact label="Bathrooms" value={String(property.baths)} figure />
-            <Fact label="Floor area" value={`${property.sqft.toLocaleString()} sq ft`} figure />
-          </View>
-          <RowSeparator />
-          <View style={styles.factGrid}>
-            <Fact label="Type" value={property.type} />
-            <Fact label="Tenure" value={property.tenure} />
-            <Fact
-              label="Price per sq ft"
-              value={money(Math.round(property.price / property.sqft))}
-              figure
-            />
-          </View>
-        </ListCard>
+        <Ruled>
+          <FactRow
+            label="Bedrooms"
+            value={String(property.beds)}
+            figure
+            icon={<HugeiconsIcon icon={BedDoubleIcon} size={16} color={muted} />}
+          />
+          <FactRow
+            label="Bathrooms"
+            value={String(property.baths)}
+            figure
+            icon={<HugeiconsIcon icon={Bathtub01Icon} size={16} color={muted} />}
+          />
+          <FactRow
+            label="Floor area"
+            value={`${property.sqft.toLocaleString()} sq ft`}
+            figure
+            icon={<HugeiconsIcon icon={RulerIcon} size={16} color={muted} />}
+          />
+          <FactRow label="Type" value={property.type} />
+          <FactRow label="Tenure" value={property.tenure} />
+          <FactRow
+            label="Price per sq ft"
+            value={money(Math.round(property.price / property.sqft))}
+            figure
+          />
+        </Ruled>
       </View>
 
-      {/* Description + features */}
+      {/* Description + features — open text, ruled feature list */}
       <View>
         <SectionTitle>About this home</SectionTitle>
-        <Card isDark={darkMode} padding={18}>
-          <T variant="body">{property.description}</T>
-          <View style={styles.featureList}>
+        <T variant="body">{property.description}</T>
+        <View style={styles.featureList}>
+          <Ruled>
             {property.features.map((f) => (
-              <T key={f} variant="body" muted>
-                {f}
-              </T>
+              <View key={f} style={styles.featureRow}>
+                <HugeiconsIcon icon={Tick01Icon} size={16} color={accentColor(backdrop)} />
+                <T variant="body" style={styles.featureText}>
+                  {f}
+                </T>
+              </View>
             ))}
-          </View>
-        </Card>
+          </Ruled>
+        </View>
       </View>
 
-      {/* Mortgage calculator */}
+      {/* Mortgage calculator — flat panel, never glass */}
       <View>
         <SectionTitle>Mortgage calculator</SectionTitle>
-        <Card isDark={darkMode} padding={18}>
+        <Panel>
           <View style={styles.calcRow}>
             <T variant="body">Deposit</T>
             <Figure variant="body">
@@ -200,9 +211,8 @@ export default function PropertyScreen() {
               />
             </View>
           </View>
-          <RowSeparator />
           <View style={styles.calcResult}>
-            <View>
+            <View style={styles.calcResultText}>
               <T variant="caption" muted>
                 Monthly payment
               </T>
@@ -216,21 +226,20 @@ export default function PropertyScreen() {
             Illustrative only — not a mortgage offer. Your agent can introduce
             a broker.
           </T>
-        </Card>
+        </Panel>
       </View>
 
-      {/* Agent */}
+      {/* Agent — open row, no card */}
       <View>
         <SectionTitle>Listed by</SectionTitle>
-        <ListCard>
+        <Ruled>
           <AgentLine property={property} />
-          <RowSeparator />
           <View style={styles.agentPhone}>
             <T variant="body" muted>
               Call {agent.name.split(" ")[0]} on {agent.phone}
             </T>
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <Button
@@ -238,6 +247,7 @@ export default function PropertyScreen() {
         size="lg"
         accessibilityLabel={`Book a viewing of ${property.title}`}
         isDark={darkMode}
+        tint={accentColor(backdrop)}
         onPress={() => router.push(`/templates/homes/viewing/${property.id}`)}
       >
         Book a viewing
@@ -260,7 +270,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   gallerySlide: {
-    width: 320,
   },
   galleryTag: {
     position: "absolute",
@@ -281,18 +290,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
   },
-  factGrid: {
-    flexDirection: "row",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-  },
-  fact: {
-    flex: 1,
-    gap: 4,
-  },
   featureList: {
     marginTop: 16,
-    gap: 8,
+  },
+  featureRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    gap: 10,
+  },
+  featureText: {
+    flex: 1,
   },
   calcRow: {
     flexDirection: "row",
@@ -311,11 +319,15 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingTop: 12,
   },
+  calcResultText: {
+    flex: 1,
+    gap: 2,
+  },
   hint: {
     marginTop: 8,
   },
   agentPhone: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 4,
   },
 });

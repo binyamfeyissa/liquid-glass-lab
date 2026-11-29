@@ -1,15 +1,15 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Input, Select, Switch } from "glacia-native";
+import { Avatar, Button, Field, Input, Select, Switch } from "glacia-native";
 
 import { useHomes } from "../state";
 import { USER_IMAGE } from "../data";
 import {
   BackdropControl,
-  ListCard,
   NavRow,
-  RowSeparator,
+  Panel,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
@@ -66,93 +66,91 @@ export default function ProfileScreen() {
 
       <View>
         <SectionTitle>Buyer profile</SectionTitle>
-        <View style={styles.form}>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Full name
-            </T>
-            <Input
-              value={name}
-              onChangeText={(v) => {
-                setName(v);
-                setSaved(false);
-              }}
-              placeholder="Your name"
-              accessibilityLabel="Full name"
+        <Panel>
+          <View style={styles.form}>
+            <Field label="Full name" isDark={homes.darkMode}>
+              <Input
+                value={name}
+                onChangeText={(v) => {
+                  setName(v);
+                  setSaved(false);
+                }}
+                placeholder="Your name"
+                accessibilityLabel="Full name"
+                isDark={homes.darkMode}
+                autoCapitalize="words"
+              />
+            </Field>
+            <Field
+              label="Email"
+              error={error && !EMAIL_RE.test(email.trim()) ? error : undefined}
               isDark={homes.darkMode}
-              autoCapitalize="words"
-            />
-          </View>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Email
-            </T>
-            <Input
-              value={email}
-              onChangeText={(v) => {
-                setEmail(v);
-                setSaved(false);
-              }}
-              placeholder="you@example.com"
-              accessibilityLabel="Email address"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              invalid={!!error && !EMAIL_RE.test(email.trim())}
+            >
+              <Input
+                value={email}
+                onChangeText={(v) => {
+                  setEmail(v);
+                  setSaved(false);
+                }}
+                placeholder="you@example.com"
+                accessibilityLabel="Email address"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                invalid={!!error && !EMAIL_RE.test(email.trim())}
+                isDark={homes.darkMode}
+              />
+            </Field>
+            <Field label="Budget" isDark={homes.darkMode}>
+              <Select
+                value={budget}
+                onValueChange={(v) => {
+                  setBudget(v);
+                  setSaved(false);
+                }}
+                options={BUDGET_OPTIONS}
+                accessibilityLabel="Buying budget"
+                isDark={homes.darkMode}
+              />
+            </Field>
+            {error && EMAIL_RE.test(email.trim()) ? (
+              <T variant="caption" style={{ color: errorColor(homes.backdrop) }}>
+                {error}
+              </T>
+            ) : null}
+            {saved ? (
+              <T variant="caption" style={{ color: accentColor(homes.backdrop) }}>
+                Profile saved
+              </T>
+            ) : null}
+            <Button
+              variant="filled"
+              accessibilityLabel="Save profile"
               isDark={homes.darkMode}
-            />
+              tint={accentColor(homes.backdrop)}
+              onPress={save}
+            >
+              Save profile
+            </Button>
           </View>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Budget
-            </T>
-            <Select
-              value={budget}
-              onValueChange={(v) => {
-                setBudget(v);
-                setSaved(false);
-              }}
-              options={BUDGET_OPTIONS}
-              accessibilityLabel="Buying budget"
-              isDark={homes.darkMode}
-            />
-          </View>
-          {error ? (
-            <T variant="caption" style={{ color: errorColor(homes.backdrop) }}>
-              {error}
-            </T>
-          ) : null}
-          {saved ? (
-            <T variant="caption" style={{ color: accentColor(homes.backdrop) }}>
-              Profile saved
-            </T>
-          ) : null}
-          <Button
-            variant="filled"
-            accessibilityLabel="Save profile"
-            isDark={homes.darkMode}
-            onPress={save}
-          >
-            Save profile
-          </Button>
-        </View>
+        </Panel>
       </View>
 
       <View>
         <SectionTitle>Alerts</SectionTitle>
-        <ListCard>
+        <Ruled>
           <NavRow
             title="Search alerts"
             description="Saved searches that watch for new homes"
             detail={`${homes.alerts.filter((a) => a.active).length} on`}
             onPress={() => router.push("/templates/homes/alerts")}
           />
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
         <SectionTitle>Notifications</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow title="New listings" description="Homes matching your budget">
             <Switch
               value={homes.notifyNewListings}
@@ -161,7 +159,6 @@ export default function ProfileScreen() {
               isDark={homes.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow title="Price drops" description="When a favourite gets cheaper">
             <Switch
               value={homes.notifyPriceDrops}
@@ -170,7 +167,6 @@ export default function ProfileScreen() {
               isDark={homes.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow title="Viewing reminders" description="An hour before each viewing">
             <Switch
               value={homes.notifyViewingReminders}
@@ -179,16 +175,14 @@ export default function ProfileScreen() {
               isDark={homes.darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
         <SectionTitle>Background</SectionTitle>
-        <ListCard>
-          <View style={styles.backdropPad}>
-            <BackdropControl />
-          </View>
-        </ListCard>
+        <Panel>
+          <BackdropControl />
+        </Panel>
       </View>
     </Screen>
   );
@@ -205,12 +199,5 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 16,
-  },
-  label: {
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  backdropPad: {
-    padding: 16,
   },
 });

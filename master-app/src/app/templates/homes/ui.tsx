@@ -15,7 +15,6 @@ import {
   colors,
   Avatar,
   Badge,
-  Card,
   IconButton,
   SegmentedControl,
   Separator,
@@ -35,6 +34,9 @@ import { agentOf, money, type Property } from "./data";
 /*  Theme tokens — one graphite/warm ramp, one bronze accent.          */
 /*  Serif carries house names like the heading on a set of             */
 /*  particulars; mono carries every figure (price, area, payment).     */
+/*  Phase 2: listings are OPEN — photo-led rows with a hairline rule,  */
+/*  never a glass card per home. Glass survives only where it floats:  */
+/*  the TabBar, the save button over a photo, badges over a photo.     */
 /* ------------------------------------------------------------------ */
 
 export const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
@@ -60,6 +62,16 @@ function inkTone(mode: BackdropMode): string {
 
 function paperTone(mode: BackdropMode): string {
   return mode === "light" ? "#fdfbf7" : "#ededed";
+}
+
+/** Flat panel surface — paper in light mode, a quiet lift in dark. */
+export function panelColor(mode: BackdropMode): string {
+  return mode === "light" ? "#fdfbf7" : "#1d1d1f";
+}
+
+/** Hairline rule colour, per mode. */
+export function hairlineColor(mode: BackdropMode): string {
+  return mode === "light" ? "rgba(41,36,32,0.16)" : "rgba(255,255,255,0.16)";
 }
 
 export function mixHex(hex: string, target: string, amount: number): string {
@@ -231,6 +243,9 @@ export function StackHeader({
 
 /* ------------------------------------------------------------------ */
 /*  List vocabulary shared by the screens.                             */
+/*  Ruled — a plain list with a hairline between rows: the template's   */
+/*  ledger. Panel — a flat (never glass) surface for forms and          */
+/*  calculators. EmptyState — open text, no card.                      */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -241,24 +256,66 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
+/** Flat form/calculator surface: paper in light mode, a quiet lift in
+ *  dark. Deliberately NOT a glass Card — forms sit on the page, not in
+ *  a floating panel. */
+export function Panel({
   children,
   style,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { darkMode } = useHomes();
+  const { backdrop } = useHomes();
   return (
-    <Card isDark={darkMode} padding={8} style={style}>
+    <View style={[{ backgroundColor: panelColor(backdrop), borderRadius: 16, padding: 16 }, style]}>
       {children}
-    </Card>
+    </View>
+  );
+}
+
+/** Hairline-separated plain list. Children are laid out in order with
+ *  a 1pt rule between them; rows bring their own padding. */
+export function Ruled({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { backdrop } = useHomes();
+  const rows = React.Children.toArray(children);
+  return (
+    <View style={style}>
+      {rows.map((row, i) => (
+        <View key={i}>
+          {i > 0 ? (
+            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: hairlineColor(backdrop) }} />
+          ) : null}
+          {row}
+        </View>
+      ))}
+    </View>
   );
 }
 
 export function RowSeparator() {
   const { darkMode } = useHomes();
   return <Separator isDark={darkMode} inset={16} />;
+}
+
+/** Open empty state: a title and a hint, no card around them. */
+export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <View style={styles.emptyState}>
+      <T variant="body">{title}</T>
+      {hint ? (
+        <T variant="caption" muted style={styles.emptyHint}>
+          {hint}
+        </T>
+      ) : null}
+    </View>
+  );
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -326,6 +383,37 @@ export function NavRow({
       ) : null}
       <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[darkMode ? "dark" : "light"].muted} />
     </Pressable>
+  );
+}
+
+/** A ledger row: muted label on the left, value on the right. An
+ *  optional icon sits ahead of the label. Used for facts, receipts and
+ *  calculator results — never inside a card. */
+export function FactRow({
+  label,
+  value,
+  figure = false,
+  icon,
+}: {
+  label: string;
+  value: string;
+  figure?: boolean;
+  icon?: ReactNode;
+}) {
+  return (
+    <View style={styles.factRow}>
+      <View style={styles.factLabel}>
+        {icon}
+        <T variant="caption" muted>
+          {label}
+        </T>
+      </View>
+      {figure ? (
+        <Figure variant="body">{value}</Figure>
+      ) : (
+        <T variant="body">{value}</T>
+      )}
+    </View>
   );
 }
 
@@ -432,8 +520,8 @@ export function PropertyVisual({
 
 /* ------------------------------------------------------------------ */
 /*  SaveButton — the favourite toggle, wired to the shared store       */
-/*  from anywhere. A neutral pill with a word, not a glyph: "Saved"    */
-/*  takes the bronze accent, the live measure.                         */
+/*  from anywhere. A glass pill over the photo: "Saved" takes the      */
+/*  bronze accent, the live measure.                                   */
 /* ------------------------------------------------------------------ */
 
 export function SaveButton({ propertyId, large = false }: { propertyId: string; large?: boolean }) {
@@ -462,20 +550,23 @@ export function SaveButton({ propertyId, large = false }: { propertyId: string; 
 }
 
 /* ------------------------------------------------------------------ */
-/*  PropertyCard — the catalogue card used on Home, Search and Saved.  */
+/*  PropertyCard — the catalogue entry used on Home, Search and Saved. */
+/*  OPEN, not a card: the photograph leads, the particulars sit        */
+/*  underneath as plain type, and a hairline closes the entry. The     */
+/*  whole entry is one pressable that opens the property.              */
 /* ------------------------------------------------------------------ */
 
 export function PropertyCard({ property }: { property: Property }) {
-  const { darkMode } = useHomes();
+  const { backdrop, darkMode } = useHomes();
   return (
-    <Card
-      isDark={darkMode}
-      padding={8}
+    <Pressable
       onPress={() => router.push(`/templates/homes/property/${property.id}`)}
+      accessibilityRole="button"
       accessibilityLabel={`${property.title}, ${money(property.price)}`}
+      style={({ pressed }) => [pressed && { opacity: 0.7 }]}
     >
       <View>
-        <PropertyVisual property={property} image={property.image} />
+        <PropertyVisual property={property} height={200} radius={16} image={property.image} />
         <View style={styles.cardBadge}>
           <Badge tone="muted" isDark={darkMode}>
             {property.status}
@@ -504,7 +595,8 @@ export function PropertyCard({ property }: { property: Property }) {
           {property.beds} beds · {property.baths} baths · {property.sqft.toLocaleString()} sq ft
         </Figure>
       </View>
-    </Card>
+      <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: hairlineColor(backdrop), marginTop: 16 }} />
+    </Pressable>
   );
 }
 
@@ -561,13 +653,6 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 16,
   },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   sectionTitle: {
     marginBottom: 8,
     marginLeft: 4,
@@ -576,7 +661,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 4,
     gap: 12,
   },
   settingText: {
@@ -592,24 +677,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 4,
     gap: 12,
     borderRadius: 12,
   },
   navDetail: {
     flexShrink: 0,
   },
-  savePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
+  emptyState: {
+    paddingVertical: 16,
+    paddingHorizontal: 4,
+    gap: 4,
   },
-  savePillLarge: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
+  emptyHint: {
+    marginTop: 4,
+  },
+  factRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    gap: 12,
+  },
+  factLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   cardBadge: {
     position: "absolute",
@@ -622,9 +715,8 @@ const styles = StyleSheet.create({
     right: 8,
   },
   cardBody: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingTop: 12,
-    paddingBottom: 8,
     gap: 4,
   },
   cardPriceRow: {
@@ -639,8 +731,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
   agentMeta: {
     flexDirection: "row",

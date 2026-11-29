@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Card, Input, SegmentedControl, Select } from "glacia-native";
+import { Input, SegmentedControl, Select } from "glacia-native";
 
 import { PROPERTIES, type Property } from "../data";
 import { useHomes } from "../state";
-import { PropertyCard, Screen, SectionTitle, T } from "../ui";
+import { EmptyState, Panel, PropertyCard, Screen, SectionTitle, T } from "../ui";
 
 const PRICE_BANDS = [
   { label: "Any price", value: "any" },
@@ -74,66 +74,69 @@ export default function SearchScreen() {
     <Screen belowTabBar title="Search" subtitle="All homes, with filters for price, type and bedrooms">
       <View>
         <SectionTitle>Find a home</SectionTitle>
-        <View style={styles.filters}>
-          <Input
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Street, area or feature"
-            accessibilityLabel="Search by keyword"
-            isDark={darkMode}
-            returnKeyType="search"
-          />
-          <View style={styles.filterRow}>
-            <View style={styles.filterHalf}>
+        {/* Filters sit on one flat panel — a form surface, not glass. */}
+        <Panel>
+          <View style={styles.filters}>
+            <Input
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Street, area or feature"
+              accessibilityLabel="Search by keyword"
+              isDark={darkMode}
+              returnKeyType="search"
+            />
+            <View style={styles.filterRow}>
+              <View style={styles.filterHalf}>
+                <T variant="caption" muted style={styles.filterLabel}>
+                  Price
+                </T>
+                <Select
+                  value={band}
+                  onValueChange={setBand}
+                  options={PRICE_BANDS}
+                  accessibilityLabel="Price band"
+                  isDark={darkMode}
+                />
+              </View>
+              <View style={styles.filterHalf}>
+                <T variant="caption" muted style={styles.filterLabel}>
+                  Type
+                </T>
+                <Select
+                  value={type}
+                  onValueChange={setType}
+                  options={TYPE_OPTIONS}
+                  accessibilityLabel="Property type"
+                  isDark={darkMode}
+                />
+              </View>
+            </View>
+            <View>
               <T variant="caption" muted style={styles.filterLabel}>
-                Price
+                Bedrooms
               </T>
-              <Select
-                value={band}
-                onValueChange={setBand}
-                options={PRICE_BANDS}
-                accessibilityLabel="Price band"
+              <SegmentedControl
+                segments={BED_SEGMENTS}
+                selectedIndex={bedsIndex}
+                onChange={setBedsIndex}
+                accessibilityLabel="Minimum bedrooms"
                 isDark={darkMode}
               />
             </View>
-            <View style={styles.filterHalf}>
+            <View>
               <T variant="caption" muted style={styles.filterLabel}>
-                Type
+                Sort by
               </T>
               <Select
-                value={type}
-                onValueChange={setType}
-                options={TYPE_OPTIONS}
-                accessibilityLabel="Property type"
+                value={sort}
+                onValueChange={setSort}
+                options={SORT_OPTIONS}
+                accessibilityLabel="Sort results"
                 isDark={darkMode}
               />
             </View>
           </View>
-          <View>
-            <T variant="caption" muted style={styles.filterLabel}>
-              Bedrooms
-            </T>
-            <SegmentedControl
-              segments={BED_SEGMENTS}
-              selectedIndex={bedsIndex}
-              onChange={setBedsIndex}
-              accessibilityLabel="Minimum bedrooms"
-              isDark={darkMode}
-            />
-          </View>
-          <View>
-            <T variant="caption" muted style={styles.filterLabel}>
-              Sort by
-            </T>
-            <Select
-              value={sort}
-              onValueChange={setSort}
-              options={SORT_OPTIONS}
-              accessibilityLabel="Sort results"
-              isDark={darkMode}
-            />
-          </View>
-        </View>
+        </Panel>
       </View>
 
       <View>
@@ -145,12 +148,10 @@ export default function SearchScreen() {
             <PropertyCard key={p.id} property={p} />
           ))}
           {results.length === 0 ? (
-            <Card isDark={darkMode} padding={20}>
-              <T variant="body">Nothing matches those filters</T>
-              <T variant="caption" muted style={styles.emptyHint}>
-                Widen the price band or lower the bedroom minimum
-              </T>
-            </Card>
+            <EmptyState
+              title="Nothing matches those filters"
+              hint="Widen the price band or lower the bedroom minimum"
+            />
           ) : null}
         </View>
       </View>
@@ -175,8 +176,5 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: 16,
-  },
-  emptyHint: {
-    marginTop: 4,
   },
 });
