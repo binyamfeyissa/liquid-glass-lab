@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Badge, Card, Chip, Input } from "glacia-native";
+import { Badge, Chip, Input } from "glacia-native";
 
 import { PROPERTIES, money, type Property } from "../data";
 import { useHomes } from "../state";
-import { Figure, PropertyCard, PropertyVisual, SaveButton, Screen, SectionTitle, Serif, T } from "../ui";
+import { EmptyState, Figure, PropertyCard, PropertyVisual, SaveButton, Screen, SectionTitle, Serif, T, hairlineColor } from "../ui";
 
 const FILTERS = ["All", "Houses", "Flats", "New builds"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -24,7 +24,7 @@ function matchesFilter(p: Property, filter: Filter): boolean {
 }
 
 export default function HomeScreen() {
-  const { darkMode } = useHomes();
+  const { backdrop, darkMode } = useHomes();
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
 
@@ -41,7 +41,7 @@ export default function HomeScreen() {
   }, [filter, query, featured.id]);
 
   return (
-    <Screen belowTabBar title="Haven" subtitle="All homes currently for sale">
+    <Screen belowTabBar title="Haven" subtitle={`${PROPERTIES.length} homes for sale`}>
       <Input
         value={query}
         onChangeText={setQuery}
@@ -51,17 +51,18 @@ export default function HomeScreen() {
         returnKeyType="search"
       />
 
-      {/* Featured home */}
+      {/* Featured home — an open editorial hero, not a card: the
+          photograph leads and the particulars sit underneath it. */}
       <View>
         <SectionTitle>Featured</SectionTitle>
-        <Card
-          isDark={darkMode}
-          padding={8}
+        <Pressable
           onPress={() => router.push(`/templates/homes/property/${featured.id}`)}
+          accessibilityRole="button"
           accessibilityLabel={`Featured: ${featured.title}, ${money(featured.price)}`}
+          style={({ pressed }) => [pressed && { opacity: 0.7 }]}
         >
           <View>
-            <PropertyVisual property={featured} height={208} image={featured.image} />
+            <PropertyVisual property={featured} height={240} radius={16} image={featured.image} />
             <View style={styles.featuredBadge}>
               <Badge tone="muted" isDark={darkMode}>
                 {featured.status}
@@ -84,7 +85,8 @@ export default function HomeScreen() {
               {featured.sqft.toLocaleString()} sq ft · {featured.type}
             </Figure>
           </View>
-        </Card>
+          <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: hairlineColor(backdrop), marginTop: 16 }} />
+        </Pressable>
       </View>
 
       {/* Filter chips + results */}
@@ -112,12 +114,10 @@ export default function HomeScreen() {
             <PropertyCard key={p.id} property={p} />
           ))}
           {list.length === 0 ? (
-            <Card isDark={darkMode} padding={20}>
-              <T variant="body">No homes match that search</T>
-              <T variant="caption" muted style={styles.emptyHint}>
-                Try a different area or clear the filters above
-              </T>
-            </Card>
+            <EmptyState
+              title="No homes match that search"
+              hint="Try a different area or clear the filters above"
+            />
           ) : null}
         </View>
       </View>
@@ -137,9 +137,8 @@ const styles = StyleSheet.create({
     right: 8,
   },
   featuredBody: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingTop: 12,
-    paddingBottom: 8,
     gap: 4,
   },
   featuredFacts: {
@@ -152,8 +151,5 @@ const styles = StyleSheet.create({
   list: {
     gap: 16,
     marginTop: 12,
-  },
-  emptyHint: {
-    marginTop: 4,
   },
 });

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Card, Chip, Input } from "glacia-native";
+import { Button, Chip, Field, Input } from "glacia-native";
 
 import {
   TIME_SLOTS,
@@ -11,7 +11,7 @@ import {
   takenSlots,
 } from "../data";
 import { useHomes } from "../state";
-import { Figure, PropertyVisual, SectionTitle, StackHeader, T, errorColor } from "../ui";
+import { EmptyState, FactRow, Panel, PropertyVisual, Ruled, SectionTitle, StackHeader, T, accentColor, errorColor } from "../ui";
 
 export default function ViewingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,13 +30,12 @@ export default function ViewingScreen() {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         <StackHeader title="Home not found" />
-        <Card isDark={darkMode} padding={20}>
-          <T variant="body">This home is no longer listed, so it can't be viewed</T>
-        </Card>
+        <EmptyState title="This home is no longer listed, so it can't be viewed" />
         <Button
           variant="filled"
           accessibilityLabel="Back to home"
           isDark={darkMode}
+          tint={accentColor(backdrop)}
           onPress={() => router.replace("/templates/homes")}
         >
           Back to home
@@ -78,23 +77,27 @@ export default function ViewingScreen() {
     return (
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
         <StackHeader title="Viewing booked" subtitle={property.title} />
-        <Card isDark={darkMode} padding={24}>
+        <View>
           <T variant="heading">You're booked in, {name.trim().split(" ")[0]}</T>
           <T variant="body" muted style={styles.confirmBody}>
             {property.title}, {property.address} · {property.area}
           </T>
-          <Figure variant="body" style={styles.confirmBody}>
-            {chosenDay.longLabel} at {time}
-          </Figure>
-          <T variant="caption" muted style={styles.confirmBody}>
-            The agent will call {phone.trim()} if anything changes. This
-            booking now lives in your Saved tab, where you can cancel it.
-          </T>
-        </Card>
+        </View>
+        {/* Confirmation receipt — ruled rows, no card */}
+        <Ruled>
+          <FactRow label="Day" value={chosenDay.longLabel} />
+          <FactRow label="Time" value={time ?? ""} figure />
+          <FactRow label="Contact" value={phone.trim()} />
+        </Ruled>
+        <T variant="caption" muted>
+          The agent will call {phone.trim()} if anything changes. This
+          booking now lives in your Saved tab, where you can cancel it.
+        </T>
         <Button
           variant="filled"
           accessibilityLabel="View my bookings in Saved"
           isDark={darkMode}
+          tint={accentColor(backdrop)}
           onPress={() => router.replace("/templates/homes/saved")}
         >
           View in Saved
@@ -119,7 +122,7 @@ export default function ViewingScreen() {
     >
       <StackHeader title="Book a viewing" subtitle={`${property.title} · ${money(property.price)}`} />
 
-      <PropertyVisual property={property} height={120} image={property.image} />
+      <PropertyVisual property={property} height={120} radius={16} image={property.image} />
 
       <View>
         <SectionTitle>Pick a day</SectionTitle>
@@ -164,48 +167,45 @@ export default function ViewingScreen() {
 
       <View>
         <SectionTitle>Your details</SectionTitle>
-        <View style={styles.form}>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Name
-            </T>
-            <Input
-              value={name}
-              onChangeText={setName}
-              placeholder="Your name"
-              accessibilityLabel="Your name"
+        <Panel>
+          <View style={styles.form}>
+            <Field label="Name" isDark={darkMode}>
+              <Input
+                value={name}
+                onChangeText={setName}
+                placeholder="Your name"
+                accessibilityLabel="Your name"
+                isDark={darkMode}
+                autoCapitalize="words"
+              />
+            </Field>
+            <Field label="Phone" isDark={darkMode}>
+              <Input
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="+1 (555) 000-0000"
+                accessibilityLabel="Your phone number"
+                keyboardType="phone-pad"
+                isDark={darkMode}
+              />
+            </Field>
+            {error ? (
+              <T variant="caption" style={{ color: errorColor(backdrop) }}>
+                {error}
+              </T>
+            ) : null}
+            <Button
+              variant="filled"
+              size="lg"
+              accessibilityLabel="Confirm viewing"
               isDark={darkMode}
-              autoCapitalize="words"
-            />
+              tint={accentColor(backdrop)}
+              onPress={confirm}
+            >
+              Confirm viewing
+            </Button>
           </View>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Phone
-            </T>
-            <Input
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="+1 (555) 000-0000"
-              accessibilityLabel="Your phone number"
-              keyboardType="phone-pad"
-              isDark={darkMode}
-            />
-          </View>
-          {error ? (
-            <T variant="caption" style={{ color: errorColor(backdrop) }}>
-              {error}
-            </T>
-          ) : null}
-          <Button
-            variant="filled"
-            size="lg"
-            accessibilityLabel="Confirm viewing"
-            isDark={darkMode}
-            onPress={confirm}
-          >
-            Confirm viewing
-          </Button>
-        </View>
+        </Panel>
       </View>
     </ScrollView>
   );
@@ -228,10 +228,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 16,
-  },
-  label: {
-    marginBottom: 8,
-    marginLeft: 4,
   },
   confirmBody: {
     marginTop: 8,

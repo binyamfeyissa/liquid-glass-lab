@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, Card, Input, SegmentedControl, Select, Switch } from "glacia-native";
+import { Button, Field, Input, SegmentedControl, Select, Switch } from "glacia-native";
 
 import { PROPERTIES, money } from "./data";
 import { useHomes, type SearchAlert } from "./state";
 import {
-  ListCard,
-  RowSeparator,
+  EmptyState,
+  Panel,
+  Ruled,
   SectionTitle,
   SettingRow,
   StackHeader,
@@ -82,112 +83,102 @@ export default function AlertsScreen() {
 
       <View>
         <SectionTitle>New alert</SectionTitle>
-        <View style={styles.form}>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Area, street or keyword (optional)
-            </T>
-            <Input
-              value={query}
-              onChangeText={(v) => {
-                setQuery(v);
-                setCreated(false);
-              }}
-              placeholder="e.g. Northside"
-              accessibilityLabel="Alert keyword"
+        <Panel>
+          <View style={styles.form}>
+            <Field label="Area, street or keyword (optional)" isDark={darkMode}>
+              <Input
+                value={query}
+                onChangeText={(v) => {
+                  setQuery(v);
+                  setCreated(false);
+                }}
+                placeholder="e.g. Northside"
+                accessibilityLabel="Alert keyword"
+                isDark={darkMode}
+              />
+            </Field>
+            <Field label="Max price" isDark={darkMode}>
+              <Select
+                value={maxPrice}
+                onValueChange={(v) => {
+                  setMaxPrice(v);
+                  setCreated(false);
+                }}
+                options={MAX_PRICE_OPTIONS}
+                accessibilityLabel="Alert maximum price"
+                isDark={darkMode}
+              />
+            </Field>
+            <Field label="Minimum bedrooms" isDark={darkMode}>
+              <SegmentedControl
+                segments={BED_SEGMENTS}
+                selectedIndex={bedsIndex}
+                onChange={(i) => {
+                  setBedsIndex(i);
+                  setCreated(false);
+                }}
+                accessibilityLabel="Alert minimum bedrooms"
+                isDark={darkMode}
+              />
+            </Field>
+            {error ? (
+              <T variant="caption" style={{ color: errorColor(backdrop) }}>
+                {error}
+              </T>
+            ) : null}
+            {created ? (
+              <T variant="caption" style={{ color: accentColor(backdrop) }}>
+                Alert created — it is in the list below
+              </T>
+            ) : null}
+            <Button
+              variant="filled"
+              accessibilityLabel="Create alert"
               isDark={darkMode}
-            />
+              tint={accentColor(backdrop)}
+              onPress={create}
+            >
+              Create alert
+            </Button>
           </View>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Max price
-            </T>
-            <Select
-              value={maxPrice}
-              onValueChange={(v) => {
-                setMaxPrice(v);
-                setCreated(false);
-              }}
-              options={MAX_PRICE_OPTIONS}
-              accessibilityLabel="Alert maximum price"
-              isDark={darkMode}
-            />
-          </View>
-          <View>
-            <T variant="caption" muted style={styles.label}>
-              Minimum bedrooms
-            </T>
-            <SegmentedControl
-              segments={BED_SEGMENTS}
-              selectedIndex={bedsIndex}
-              onChange={(i) => {
-                setBedsIndex(i);
-                setCreated(false);
-              }}
-              accessibilityLabel="Alert minimum bedrooms"
-              isDark={darkMode}
-            />
-          </View>
-          {error ? (
-            <T variant="caption" style={{ color: errorColor(backdrop) }}>
-              {error}
-            </T>
-          ) : null}
-          {created ? (
-            <T variant="caption" style={{ color: accentColor(backdrop) }}>
-              Alert created — it is in the list below
-            </T>
-          ) : null}
-          <Button
-            variant="filled"
-            accessibilityLabel="Create alert"
-            isDark={darkMode}
-            onPress={create}
-          >
-            Create alert
-          </Button>
-        </View>
+        </Panel>
       </View>
 
       <View>
         <SectionTitle>Your alerts ({alerts.length})</SectionTitle>
         {alerts.length === 0 ? (
-          <Card isDark={darkMode} padding={20}>
-            <T variant="body">No alerts yet</T>
-            <T variant="caption" muted style={styles.hint}>
-              Create one above and new matches will be flagged here
-            </T>
-          </Card>
+          <EmptyState
+            title="No alerts yet"
+            hint="Create one above and new matches will be flagged here"
+          />
         ) : (
-          <ListCard>
-            {alerts.map((alert, i) => (
-              <View key={alert.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <SettingRow
-                  title={describe(alert)}
-                  description={`${matchCount(alert)} current ${matchCount(alert) === 1 ? "match" : "matches"}`}
-                >
-                  <View style={styles.alertControls}>
-                    <Switch
-                      value={alert.active}
-                      onValueChange={(v) => setAlertActive(alert.id, v)}
-                      accessibilityLabel={`Alert active: ${describe(alert)}`}
-                      isDark={darkMode}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      accessibilityLabel={`Delete alert: ${describe(alert)}`}
-                      isDark={darkMode}
-                      onPress={() => deleteAlert(alert.id)}
-                    >
-                      Delete
-                    </Button>
-                  </View>
-                </SettingRow>
-              </View>
+          <Ruled>
+            {alerts.map((alert) => (
+              <SettingRow
+                key={alert.id}
+                title={describe(alert)}
+                description={`${matchCount(alert)} current ${matchCount(alert) === 1 ? "match" : "matches"}`}
+              >
+                <View style={styles.alertControls}>
+                  <Switch
+                    value={alert.active}
+                    onValueChange={(v) => setAlertActive(alert.id, v)}
+                    accessibilityLabel={`Alert active: ${describe(alert)}`}
+                    isDark={darkMode}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    accessibilityLabel={`Delete alert: ${describe(alert)}`}
+                    isDark={darkMode}
+                    onPress={() => deleteAlert(alert.id)}
+                  >
+                    Delete
+                  </Button>
+                </View>
+              </SettingRow>
             ))}
-          </ListCard>
+          </Ruled>
         )}
       </View>
     </ScrollView>
@@ -206,13 +197,6 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 16,
-  },
-  label: {
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  hint: {
-    marginTop: 4,
   },
   alertControls: {
     flexDirection: "row",
