@@ -1,23 +1,29 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Card } from "glacia-native";
+import { Avatar, Separator } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
+import ArrowLeftRightIcon from "@hugeicons/core-free-icons/ArrowLeftRightIcon";
+import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
+import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
 
 import { useWallet } from "../state";
 import {
   AssetRow,
   ChangeText,
   Figure,
-  ListCard,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   T,
   TxRow,
+  accentColor,
 } from "../ui";
 
 export default function PortfolioScreen() {
   const wallet = useWallet();
+  const accent = accentColor(wallet.backdrop);
 
   return (
     <Screen belowTabBar>
@@ -32,8 +38,8 @@ export default function PortfolioScreen() {
         </View>
       </View>
 
-      {/* Portfolio total — the statement figure */}
-      <Card isDark={wallet.darkMode} padding={24} contentStyle={styles.totalCard}>
+      {/* Portfolio total — the statement figure, open on the backdrop */}
+      <View style={styles.totalHero}>
         <T variant="label" muted>
           Total balance · {wallet.currency}
         </T>
@@ -51,71 +57,107 @@ export default function PortfolioScreen() {
         <T variant="caption" muted style={styles.simNote}>
           Simulated prices — no real assets move
         </T>
-      </Card>
+      </View>
+      <Separator isDark={wallet.darkMode} inset={0} />
 
-      {/* Quick actions */}
+      {/* Quick actions — one ruled row of four tappable cells */}
       <View style={styles.actions}>
-        <View style={styles.actionBtn}>
-          <Button isDark={wallet.darkMode} size="sm" accessibilityLabel="Add money" variant="glass" onPress={() => router.push("/templates/wallet/topup")}>
-            Add
-          </Button>
-        </View>
-        <View style={styles.actionBtn}>
-          <Button isDark={wallet.darkMode} size="sm" accessibilityLabel="Send money" variant="glass" onPress={() => router.push("/templates/wallet/send")}>
-            Send
-          </Button>
-        </View>
-        <View style={styles.actionBtn}>
-          <Button isDark={wallet.darkMode} size="sm" accessibilityLabel="Request money" variant="glass" onPress={() => router.push("/templates/wallet/request")}>
-            Request
-          </Button>
-        </View>
-        <View style={styles.actionBtn}>
-          <Button isDark={wallet.darkMode} size="sm" accessibilityLabel="Swap assets" variant="glass" onPress={() => router.push("/templates/wallet/(tabs)/swap")}>
-            Swap
-          </Button>
-        </View>
+        <ActionCell
+          label="Add"
+          icon={<HugeiconsIcon icon={PlusSignIcon} size={20} color={accent} />}
+          accessibilityLabel="Add money"
+          onPress={() => router.push("/templates/wallet/topup")}
+        />
+        <ActionCell
+          label="Send"
+          icon={<HugeiconsIcon icon={ArrowUp01Icon} size={20} color={accent} />}
+          accessibilityLabel="Send money"
+          onPress={() => router.push("/templates/wallet/send")}
+        />
+        <ActionCell
+          label="Request"
+          icon={<HugeiconsIcon icon={ArrowDown01Icon} size={20} color={accent} />}
+          accessibilityLabel="Request money"
+          onPress={() => router.push("/templates/wallet/request")}
+        />
+        <ActionCell
+          label="Swap"
+          icon={<HugeiconsIcon icon={ArrowLeftRightIcon} size={20} color={accent} />}
+          accessibilityLabel="Swap assets"
+          onPress={() => router.push("/templates/wallet/(tabs)/swap")}
+        />
       </View>
 
       {/* Assets */}
       <View>
         <SectionTitle>Assets</SectionTitle>
-        <ListCard>
-          {wallet.assets.map((asset, i) => (
-            <React.Fragment key={asset.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <AssetRow
-                asset={asset}
-                onPress={() => router.push({ pathname: "/templates/wallet/asset/[id]", params: { id: asset.id } })}
-              />
-            </React.Fragment>
+        <Ruled>
+          {wallet.assets.map((asset) => (
+            <AssetRow
+              key={asset.id}
+              asset={asset}
+              onPress={() => router.push({ pathname: "/templates/wallet/asset/[id]", params: { id: asset.id } })}
+            />
           ))}
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Recent activity */}
       <View>
         <SectionTitle>Recent activity</SectionTitle>
-        <ListCard>
-          {wallet.transactions.slice(0, 3).map((tx, i) => (
-            <React.Fragment key={tx.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <TxRow tx={tx} />
-            </React.Fragment>
+        <Ruled>
+          {wallet.transactions.slice(0, 3).map((tx) => (
+            <TxRow key={tx.id} tx={tx} />
           ))}
-        </ListCard>
+        </Ruled>
       </View>
     </Screen>
+  );
+}
+
+function ActionCell({
+  label,
+  icon,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const wallet = useWallet();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => [
+        styles.actionCell,
+        pressed && {
+          backgroundColor: wallet.darkMode ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
+        },
+      ]}
+    >
+      {icon}
+      <T variant="body">{label}</T>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerText: { flex: 1, gap: 4 },
-  totalCard: { gap: 8 },
+  totalHero: { gap: 8 },
   total: {},
   changeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   simNote: { marginTop: 4 },
   actions: { flexDirection: "row", gap: 8 },
-  actionBtn: { flex: 1 },
+  actionCell: {
+    flex: 1,
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
 });

@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, Field, Input, SegmentedControl } from "glacia-native";
+import { Button, Field, Input, SegmentedControl } from "glacia-native";
 
 import { useWallet } from "./state";
-import { ListCard, Screen, SectionTitle, Figure, T } from "./ui";
+import { Figure, Screen, SectionTitle, T, accentColor } from "./ui";
 
 /**
  * A placeholder payment code: a deterministic grid of cells derived from
@@ -42,6 +42,7 @@ function PlaceholderCode({ seed }: { seed: string }) {
 
 export default function RequestScreen() {
   const wallet = useWallet();
+  const accent = accentColor(wallet.backdrop);
   const [mode, setMode] = useState(0); // 0 = any amount, 1 = set amount
   const [amountText, setAmountText] = useState("");
   const [error, setError] = useState<string | undefined>();
@@ -67,7 +68,10 @@ export default function RequestScreen() {
 
   return (
     <Screen title="Request money" subtitle="Your code and payment link">
-      <Card isDark={wallet.darkMode} padding={24} contentStyle={styles.codeCard}>
+      {/* The code sits on its own light plate so the cells stay readable;
+          the plate is functional, not decoration — everything around it
+          is open. */}
+      <View style={styles.codeHero}>
         <View style={styles.codePlate}>
           <PlaceholderCode seed={link} />
         </View>
@@ -79,7 +83,7 @@ export default function RequestScreen() {
           Placeholder code for the template — not a scannable QR. Swap in a QR
           library where PlaceholderCode is defined.
         </T>
-      </Card>
+      </View>
 
       <View>
         <SectionTitle>Amount</SectionTitle>
@@ -117,21 +121,19 @@ export default function RequestScreen() {
         </Field>
       ) : null}
 
-      <Button isDark={wallet.darkMode} accessibilityLabel="Share payment link" variant="filled" onPress={share}>
+      <Button isDark={wallet.darkMode} accessibilityLabel="Share payment link" variant="filled" tint={accent} onPress={share}>
         Share payment link
       </Button>
       {shared ? (
-        <ListCard>
-          <View style={styles.sharedBody}>
-            <T variant="body">
-              Link ready to share: {link}
-            </T>
-            <T variant="caption" muted>
-              Requests shared this session: {wallet.requestCount} · In a real app this
-              button opens the system share sheet.
-            </T>
-          </View>
-        </ListCard>
+        <View style={styles.sharedBody}>
+          <T variant="body">
+            Link ready to share: {link}
+          </T>
+          <T variant="caption" muted>
+            Requests shared this session: {wallet.requestCount} · In a real app this
+            button opens the system share sheet.
+          </T>
+        </View>
       ) : null}
       <Button isDark={wallet.darkMode} accessibilityLabel="Back" variant="ghost" onPress={() => router.back()}>
         Back
@@ -141,7 +143,7 @@ export default function RequestScreen() {
 }
 
 const styles = StyleSheet.create({
-  codeCard: { alignItems: "center", gap: 8 },
+  codeHero: { alignItems: "center", gap: 8 },
   codePlate: {
     backgroundColor: "#f8fafc",
     borderRadius: 16,
@@ -155,5 +157,5 @@ const styles = StyleSheet.create({
   },
   codeCell: { width: 16, height: 16 },
   codeNote: { textAlign: "center" },
-  sharedBody: { padding: 16, gap: 4 },
+  sharedBody: { gap: 4 },
 });

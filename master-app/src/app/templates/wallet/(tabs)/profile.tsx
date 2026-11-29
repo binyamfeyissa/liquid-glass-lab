@@ -7,9 +7,8 @@ import { useWallet, type DisplayCurrency } from "../state";
 import {
   BackdropControl,
   Figure,
-  ListCard,
   NavRow,
-  RowSeparator,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
@@ -40,26 +39,24 @@ export default function ProfileScreen() {
 
       <View>
         <SectionTitle>Actions</SectionTitle>
-        <ListCard>
+        <Ruled>
           <NavRow
             title="Add money"
             description="Top up USD cash from a card"
             onPress={() => router.push("/templates/wallet/topup")}
           />
-          <RowSeparator />
           <NavRow
             title="Send money"
             description="To any Orbit user"
             onPress={() => router.push("/templates/wallet/send")}
           />
-          <RowSeparator />
           <NavRow
             title="Request money"
             description="Your payment code and link"
             detail={`${wallet.requestCount} shared`}
             onPress={() => router.push("/templates/wallet/request")}
           />
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
@@ -83,7 +80,7 @@ export default function ProfileScreen() {
 
       <View>
         <SectionTitle>App</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow
             title="Hide balances"
             description="Mask amounts on Portfolio and asset pages"
@@ -95,7 +92,6 @@ export default function ProfileScreen() {
               isDark={wallet.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Price alerts"
             description="Notify on 5%+ moves in assets you hold"
@@ -107,12 +103,12 @@ export default function ProfileScreen() {
               isDark={wallet.darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       <View>
         <SectionTitle>Security</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow
             title="Biometric unlock"
             description="Face ID / fingerprint to open the wallet"
@@ -124,7 +120,6 @@ export default function ProfileScreen() {
               isDark={wallet.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Confirm large trades"
             description="Ask again before any trade above $500"
@@ -136,7 +131,7 @@ export default function ProfileScreen() {
               isDark={wallet.darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       <T variant="caption" muted style={styles.foot}>

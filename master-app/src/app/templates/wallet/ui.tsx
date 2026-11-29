@@ -11,10 +11,13 @@ import {
 } from "react-native";
 import {
   colors,
-  Badge, Card, SegmentedControl, Separator, Text, type TextProps
+  Badge, SegmentedControl, Separator, Text, type TextProps
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
+import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import MinusSignIcon from "@hugeicons/core-free-icons/MinusSignIcon";
 import { useWallet, type Asset, type BackdropMode, type WalletTx } from "./state";
 
 /* ------------------------------------------------------------------ */
@@ -33,6 +36,11 @@ export function changeColor(pct: number, mode: BackdropMode): string {
   if (pct > 0) return mode === "light" ? "#1e7a4c" : "#45a878";
   if (pct < 0) return mode === "light" ? "#b3402a" : "#d97762";
   return mode === "light" ? "#7b7266" : "#85858b";
+}
+
+/** Restrained green for successful states (dot + word, never colour alone). */
+export function successColor(mode: BackdropMode): string {
+  return mode === "light" ? "#1e7a4c" : "#45a878";
 }
 
 /* ------------------------------------------------------------------ */
@@ -154,6 +162,9 @@ export function Screen({
 
 /* ------------------------------------------------------------------ */
 /*  List vocabulary shared by the screens.                             */
+/*  Lists are OPEN: rows on the backdrop, separated by full-bleed      */
+/*  hairlines. The glass ListCard is retired — glass lives only in     */
+/*  the floating TabBar and in sheets, never around a ledger row.      */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -164,24 +175,77 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
-  children,
-  style,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
+/** Open ruled list: children separated by full-bleed hairlines. */
+export function Ruled({ children }: { children: ReactNode }) {
   const { darkMode } = useWallet();
+  const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <Card isDark={darkMode} padding={8} style={style}>
-      {children}
-    </Card>
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <Separator isDark={darkMode} inset={0} /> : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
   );
 }
 
-export function RowSeparator() {
+export function RowSeparator({ inset = 16 }: { inset?: number }) {
   const { darkMode } = useWallet();
-  return <Separator isDark={darkMode} inset={16} />;
+  return <Separator isDark={darkMode} inset={inset} />;
+}
+
+/** A label on the left, a mono value on the right — the receipt row
+ *  used for conversions, reviews and fee breakdowns. */
+export function FactRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.factRow}>
+      <T variant="body" muted>
+        {label}
+      </T>
+      <Figure variant="body" style={styles.factValue}>
+        {value}
+      </Figure>
+    </View>
+  );
+}
+
+/** Status as dot + word, never colour alone. */
+export function StatusLine({
+  tone,
+  children,
+}: {
+  tone: "success" | "accent" | "muted";
+  children: ReactNode;
+}) {
+  const { backdrop, darkMode } = useWallet();
+  const dot =
+    tone === "success"
+      ? successColor(backdrop)
+      : tone === "accent"
+        ? accentColor(backdrop)
+        : darkMode
+          ? colors.dark.muted
+          : colors.light.muted;
+  return (
+    <View style={styles.statusLine}>
+      <View style={[styles.statusDot, { backgroundColor: dot }]} />
+      <T variant="body">{children}</T>
+    </View>
+  );
+}
+
+/** Quiet open empty state: one muted Hugeicons figure, one plain line. */
+export function EmptyState({ icon, text }: { icon: ReactNode; text: string }) {
+  return (
+    <View style={styles.emptyState}>
+      {icon}
+      <T variant="body" muted style={styles.emptyText}>
+        {text}
+      </T>
+    </View>
+  );
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -280,16 +344,22 @@ export function AssetTile({ asset, size = 42 }: { asset: Asset; size?: number })
 }
 
 /* ------------------------------------------------------------------ */
-/*  ChangeText — a signed percent in mono, toned green up, red down.   */
+/*  ChangeText — a signed percent in mono, toned green up, red down,   */
+/*  with a Hugeicons arrow so the direction is readable, not just      */
+/*  coloured.                                                          */
 /* ------------------------------------------------------------------ */
 
 export function ChangeText({ pct, style }: { pct: number; style?: TextProps["style"] }) {
   const { backdrop } = useWallet();
-  const arrow = pct > 0 ? "▲" : pct < 0 ? "▼" : "•";
+  const color = changeColor(pct, backdrop);
+  const icon = pct > 0 ? ArrowUp01Icon : pct < 0 ? ArrowDown01Icon : MinusSignIcon;
   return (
-    <Figure variant="caption" style={[{ color: changeColor(pct, backdrop) }, style]}>
-      {arrow} {Math.abs(pct).toFixed(2)}%
-    </Figure>
+    <View style={styles.changeText}>
+      <HugeiconsIcon icon={icon} size={12} color={color} />
+      <Figure variant="caption" style={[{ color }, style]}>
+        {Math.abs(pct).toFixed(2)}%
+      </Figure>
+    </View>
   );
 }
 
@@ -297,7 +367,8 @@ export function ChangeText({ pct, style }: { pct: number; style?: TextProps["sty
 /*  SparkBars — price history as a row of plain Views (glacia-native   */
 /*  has no chart components; bars are the chart). Bars read in neutral */
 /*  steps of the ramp; the last bar — the current price — is the       */
-/*  accent.                                                            */
+/*  accent. The scale is named outright underneath, so the bars        */
+/*  communicate something instead of looking impressive.               */
 /* ------------------------------------------------------------------ */
 
 export function SparkBars({
@@ -309,30 +380,41 @@ export function SparkBars({
   height?: number;
   bars?: number;
 }) {
-  const { backdrop } = useWallet();
+  const wallet = useWallet();
+  const { backdrop } = wallet;
   const slice = points.slice(-bars);
   const min = Math.min(...slice);
   const max = Math.max(...slice);
   const span = max - min || 1;
   const barColor = backdrop === "light" ? "rgba(31,27,22,0.28)" : "rgba(237,237,237,0.30)";
   return (
-    <View
-      style={[styles.sparkRow, { height }]}
-      accessibilityLabel="Price history, simulated"
-    >
-      {slice.map((p, i) => {
-        const h = 18 + ((p - min) / span) * (height - 22);
-        const last = i === slice.length - 1;
-        return (
-          <View
-            key={i}
-            style={[
-              styles.sparkBar,
-              { height: h, backgroundColor: last ? accentColor(backdrop) : barColor },
-            ]}
-          />
-        );
-      })}
+    <View accessibilityLabel="Price history, simulated">
+      <View style={[styles.sparkRow, { height }]}>
+        {slice.map((p, i) => {
+          const h = 18 + ((p - min) / span) * (height - 22);
+          const last = i === slice.length - 1;
+          return (
+            <View
+              key={i}
+              style={[
+                styles.sparkBar,
+                { height: h, backgroundColor: last ? accentColor(backdrop) : barColor },
+              ]}
+            />
+          );
+        })}
+      </View>
+      <View style={styles.sparkScale}>
+        <Figure variant="caption" muted>
+          {wallet.fmt(min)}
+        </Figure>
+        <Figure variant="caption" muted>
+          Scale {wallet.fmt(min)} – {wallet.fmt(max)}
+        </Figure>
+        <Figure variant="caption" muted>
+          {wallet.fmt(max)}
+        </Figure>
+      </View>
     </View>
   );
 }
@@ -464,8 +546,14 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     minHeight: 4,
   },
+  sparkScale: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 8,
+  },
   valueCol: { alignItems: "flex-end", gap: 4 },
   changeAlign: { textAlign: "right" },
+  changeText: { flexDirection: "row", alignItems: "center", gap: 2 },
   txRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -474,4 +562,17 @@ const styles = StyleSheet.create({
     gap: 12,
     borderRadius: 12,
   },
+  factRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    gap: 16,
+  },
+  factValue: { textAlign: "right" },
+  statusLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  emptyState: { alignItems: "center", paddingVertical: 24, gap: 12 },
+  emptyText: { textAlign: "center" },
 });

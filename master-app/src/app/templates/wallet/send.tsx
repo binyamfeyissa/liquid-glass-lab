@@ -1,15 +1,18 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Badge, Button, Card, Field, Input } from "glacia-native";
+import { Avatar, Button, Field, Input } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
 
 import { useWallet, type Contact } from "./state";
-import { ListCard, Screen, SectionTitle, Figure, T } from "./ui";
+import { Figure, Ruled, Screen, SectionTitle, StatusLine, T, accentColor } from "./ui";
 
 type Step = "pick" | "confirm" | "done";
 
 export default function SendScreen() {
   const wallet = useWallet();
+  const accent = accentColor(wallet.backdrop);
   const [step, setStep] = useState<Step>("pick");
   const [contact, setContact] = useState<Contact | null>(null);
   const [amountText, setAmountText] = useState("");
@@ -39,17 +42,15 @@ export default function SendScreen() {
   if (step === "done" && contact) {
     return (
       <Screen title="Payment sent" subtitle="From your USD cash">
-        <Card isDark={wallet.darkMode} padding={20} contentStyle={styles.doneCard}>
+        <View style={styles.doneHero}>
           <T variant="heading">
             {wallet.fmt(amount)} to {contact.name}
           </T>
           <T variant="body" muted>
             USD cash remaining: {wallet.fmt(wallet.balanceOf("usd"))}
           </T>
-          <Badge tone="muted" isDark={wallet.darkMode}>
-            Delivered
-          </Badge>
-        </Card>
+          <StatusLine tone="success">Delivered</StatusLine>
+        </View>
         <Button
           isDark={wallet.darkMode}
           accessibilityLabel="Back to portfolio"
@@ -78,30 +79,29 @@ export default function SendScreen() {
   if (step === "confirm" && contact) {
     return (
       <Screen title="Check it's right" subtitle="Payments can't be recalled">
-        <ListCard>
-          <View style={styles.confirmBody}>
-            <Avatar name={contact.name} size="lg" isDark={wallet.darkMode} source={contact.image} />
-            <T variant="heading">{contact.name}</T>
-            <T variant="caption" muted>
-              {contact.handle} · Orbit Pay
+        <View style={styles.confirmBody}>
+          <Avatar name={contact.name} size="lg" isDark={wallet.darkMode} source={contact.image} />
+          <T variant="heading">{contact.name}</T>
+          <T variant="caption" muted>
+            {contact.handle} · Orbit Pay
+          </T>
+          <Figure variant="title" style={styles.confirmAmount}>
+            {wallet.fmt(amount)}
+          </Figure>
+          {note.trim() ? (
+            <T variant="body" muted>
+              {note.trim()}
             </T>
-            <Figure variant="title" style={styles.confirmAmount}>
-              {wallet.fmt(amount)}
-            </Figure>
-            {note.trim() ? (
-              <T variant="body" muted>
-                {note.trim()}
-              </T>
-            ) : null}
-            <T variant="caption" muted>
-              From USD cash · Balance after: {wallet.fmt(balance - amount)}
-            </T>
-          </View>
-        </ListCard>
+          ) : null}
+          <T variant="caption" muted>
+            From USD cash · Balance after: {wallet.fmt(balance - amount)}
+          </T>
+        </View>
         <Button
           isDark={wallet.darkMode}
           accessibilityLabel={`Send ${wallet.fmt(amount)} to ${contact.name}`}
           variant="filled"
+          tint={accent}
           onPress={() => {
             wallet.send(contact, amount, note);
             setStep("done");
@@ -123,7 +123,7 @@ export default function SendScreen() {
     <Screen title="Send money" subtitle={`From USD cash · ${wallet.fmt(balance)} available`}>
       <View>
         <SectionTitle>Who to</SectionTitle>
-        <ListCard>
+        <Ruled>
           {wallet.contacts.map((c) => {
             const selected = contact?.id === c.id;
             return (
@@ -151,14 +151,12 @@ export default function SendScreen() {
                   </T>
                 </View>
                 {selected ? (
-                  <Badge tone="muted" isDark={wallet.darkMode}>
-                    Selected
-                  </Badge>
+                  <HugeiconsIcon icon={CheckmarkCircle01Icon} size={22} color={accent} />
                 ) : null}
               </Pressable>
             );
           })}
-        </ListCard>
+        </Ruled>
       </View>
 
       <Field label="Amount (USD)" error={error} isDark={wallet.darkMode}>
@@ -192,6 +190,7 @@ export default function SendScreen() {
         isDark={wallet.darkMode}
         accessibilityLabel="Review payment"
         variant="filled"
+        tint={accent}
         onPress={() => {
           if (validate()) setStep("confirm");
         }}
@@ -215,7 +214,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 12,
   },
-  confirmBody: { padding: 20, alignItems: "center", gap: 8 },
+  confirmBody: { paddingVertical: 8, alignItems: "center", gap: 8 },
   confirmAmount: { marginTop: 8 },
-  doneCard: { alignItems: "center", gap: 8 },
+  doneHero: { gap: 8 },
 });

@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Badge, Button, Card, Field, Input, Select } from "glacia-native";
+import { Button, colors, Field, IconButton, Input, Select } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Exchange01Icon from "@hugeicons/core-free-icons/Exchange01Icon";
 
 import { FEE_RATE, useWallet } from "../state";
-import { ListCard, Screen, SectionTitle, Figure, T } from "../ui";
+import { FactRow, Ruled, Screen, SectionTitle, StatusLine, T, accentColor } from "../ui";
 
 export default function SwapScreen() {
   const wallet = useWallet();
+  const accent = accentColor(wallet.backdrop);
   const params = useLocalSearchParams<{ from?: string }>();
 
   const [fromId, setFromId] = useState<string>("btc");
@@ -66,20 +69,18 @@ export default function SwapScreen() {
   return (
     <Screen belowTabBar title="Swap" subtitle="One asset for another, at simulated rates">
       {doneLabel ? (
-        <Card isDark={wallet.darkMode} padding={20} contentStyle={styles.doneCard}>
+        <View style={styles.doneHero}>
           <T variant="heading">Swap complete</T>
           <T variant="body" muted>
             {doneLabel}
           </T>
-          <Badge tone="muted" isDark={wallet.darkMode}>
-            Confirmed
-          </Badge>
-        </Card>
+          <StatusLine tone="success">Confirmed</StatusLine>
+        </View>
       ) : null}
 
       <View>
         <SectionTitle>From</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.pickerBody}>
             <Select
               value={fromId}
@@ -91,24 +92,25 @@ export default function SwapScreen() {
               accessibilityLabel="Asset to swap from"
               isDark={wallet.darkMode}
             />
-            <Figure variant="caption" muted>
+            <T variant="caption" muted>
               Balance {wallet.fmtQty(fromId, fromBalance)} · {wallet.fmt(wallet.valueUSDOf(fromId))}
-            </Figure>
+            </T>
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <View style={styles.flipRow}>
-        <View style={styles.flex}>
-          <Button isDark={wallet.darkMode} accessibilityLabel="Flip swap direction" variant="glass" onPress={flip}>
-            Flip
-          </Button>
-        </View>
+        <IconButton
+          accessibilityLabel="Flip swap direction"
+          onPress={flip}
+          isDark={wallet.darkMode}
+          icon={<HugeiconsIcon icon={Exchange01Icon} size={20} color={wallet.darkMode ? colors.dark.foreground : colors.light.foreground} />}
+        />
       </View>
 
       <View>
         <SectionTitle>To</SectionTitle>
-        <ListCard>
+        <Ruled>
           <View style={styles.pickerBody}>
             <Select
               value={toId}
@@ -120,11 +122,11 @@ export default function SwapScreen() {
               accessibilityLabel="Asset to swap into"
               isDark={wallet.darkMode}
             />
-            <Figure variant="caption" muted>
+            <T variant="caption" muted>
               Balance {wallet.fmtQty(toId, wallet.balanceOf(toId))}
-            </Figure>
+            </T>
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <Field label={`Amount (${from.symbol})`} error={error} isDark={wallet.darkMode}>
@@ -141,23 +143,22 @@ export default function SwapScreen() {
 
       <View>
         <SectionTitle>Conversion</SectionTitle>
-        <ListCard>
-          <View style={styles.convBody}>
-            <ConvRow label="Rate" value={`1 ${from.symbol} ≈ ${rate.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${to.symbol}`} />
-            <ConvRow label="Value" value={wallet.fmt(fromUSD)} />
-            <ConvRow label="Fee (0.5%)" value={wallet.fmt(feeUSD)} />
-            <ConvRow
-              label="You receive"
-              value={amount > 0 ? wallet.fmtQty(toId, receiveQty) : "—"}
-            />
-          </View>
-        </ListCard>
+        <Ruled>
+          <FactRow label="Rate" value={`1 ${from.symbol} ≈ ${rate.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${to.symbol}`} />
+          <FactRow label="Value" value={wallet.fmt(fromUSD)} />
+          <FactRow label="Fee (0.5%)" value={wallet.fmt(feeUSD)} />
+          <FactRow
+            label="You receive"
+            value={amount > 0 ? wallet.fmtQty(toId, receiveQty) : "—"}
+          />
+        </Ruled>
       </View>
 
       <Button
         isDark={wallet.darkMode}
         accessibilityLabel="Confirm swap"
         variant="filled"
+        tint={accent}
         onPress={() => {
           if (!validate()) return;
           const summary = `${wallet.fmtQty(fromId, amount)} → ${wallet.fmtQty(toId, receiveQty)}`;
@@ -173,23 +174,9 @@ export default function SwapScreen() {
   );
 }
 
-function ConvRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.convRow}>
-      <T variant="body" muted>
-        {label}
-      </T>
-      <Figure variant="body">{value}</Figure>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   pickerBody: { padding: 16, gap: 8 },
-  flipRow: { flexDirection: "row", marginVertical: -8 },
-  convBody: { padding: 16, gap: 12 },
-  convRow: { flexDirection: "row", justifyContent: "space-between", gap: 16 },
-  doneCard: { alignItems: "center", gap: 8 },
+  flipRow: { flexDirection: "row", justifyContent: "center", marginVertical: -8 },
+  doneHero: { gap: 8 },
   note: { textAlign: "center" },
 });
