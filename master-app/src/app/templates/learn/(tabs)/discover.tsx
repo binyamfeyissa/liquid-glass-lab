@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Chip, Field, Input } from "glacia-native";
+import { colors, Chip, Field, Input } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 
 import { useLearn } from "../state";
 import { CATEGORIES, COURSES } from "../data";
@@ -78,10 +80,19 @@ export default function DiscoverScreen() {
           />
         ))}
         {results.length === 0 ? (
-          <T variant="body" muted>
-            Nothing matches that search yet. Try a shorter term, or browse
-            the full catalogue with the category set to All
-          </T>
+          <View style={styles.empty}>
+            <View style={styles.emptyMark}>
+              <HugeiconsIcon
+                icon={Search01Icon}
+                size={26}
+                color={learn.darkMode ? colors.dark.muted : colors.light.muted}
+              />
+            </View>
+            <T variant="body" muted style={styles.emptyText}>
+              Nothing matches that search yet. Try a shorter term, or browse
+              the full catalogue with the category set to All
+            </T>
+          </View>
         ) : null}
       </View>
     </Screen>
@@ -90,5 +101,19 @@ export default function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   chipRow: { gap: 8, paddingRight: 4 },
-  list: { gap: 16 },
+  list: { gap: 28 },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 32,
+    gap: 16,
+  },
+  emptyMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(127,127,127,0.18)",
+  },
+  emptyText: { textAlign: "center", paddingHorizontal: 16, lineHeight: 24 },
 });

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Badge, Button, Card, Progress, Slider } from "glacia-native";
+import { Badge, Button, Progress, Slider } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import PauseIcon from "@hugeicons/core-free-icons/PauseIcon";
 import PlayIcon from "@hugeicons/core-free-icons/PlayIcon";
@@ -9,7 +9,9 @@ import RotateCcwIcon from "@hugeicons/core-free-icons/RotateCcwIcon";
 import { useLearn } from "../../state";
 import { QUIZ_COURSE_ID, courseLessons, findLesson } from "../../data";
 import {
+  BackButton,
   Figure,
+  Rule,
   SectionTitle,
   Serif,
   T,
@@ -124,33 +126,36 @@ export default function LessonScreen() {
     router.replace(`/templates/learn/lesson/${course.id}/${target.id}`);
   };
 
+  const togglePlay = () => {
+    if (finished) {
+      setPosition(0);
+      setFinished(false);
+      setPlaying(true);
+    } else {
+      setPlaying((p) => !p);
+    }
+  };
+
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <Button
+      <BackButton
+        label={course.title}
         accessibilityLabel="Go back to the course"
-        variant="ghost"
         onPress={() => router.back()}
-        isDark={learn.darkMode}
-      >
-        {course.title}
-      </Button>
+      />
 
-      {/* Simulated video panel — one flat plate, no media assets. */}
+      {/* Player — the course cover photo under a scrim, one large play
+          circle in the middle. The plate colour sits behind the photo so
+          the panel never renders empty. */}
       <View style={[styles.panel, { backgroundColor: plateColor(course, learn.backdrop) }]}>
+        <Image source={course.image} resizeMode="cover" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.30)" }]} />
         <Pressable
-          onPress={() => {
-            if (finished) {
-              setPosition(0);
-              setFinished(false);
-              setPlaying(true);
-            } else {
-              setPlaying((p) => !p);
-            }
-          }}
+          onPress={togglePlay}
           accessibilityRole="button"
           accessibilityLabel={playing ? "Pause lesson" : finished ? "Replay lesson" : "Play lesson"}
           style={styles.playButton}
@@ -170,7 +175,7 @@ export default function LessonScreen() {
           <T
             variant="caption"
             style={{
-              color: learn.backdrop === "light" ? "#1f1b16" : "#f7f4ee",
+              color: "#f7f4ee",
               opacity: 0.9,
             }}
           >
@@ -183,8 +188,8 @@ export default function LessonScreen() {
         </View>
       </View>
 
-      {/* Transport */}
-      <Card isDark={learn.darkMode} padding={20}>
+      {/* Transport — open, no card: seek, clock, one burgundy action */}
+      <View>
         <Slider
           value={position}
           min={0}
@@ -213,15 +218,8 @@ export default function LessonScreen() {
             isDark={learn.darkMode}
             accessibilityLabel={playing ? "Pause" : "Play"}
             variant="filled"
-            onPress={() => {
-              if (finished) {
-                setPosition(0);
-                setFinished(false);
-                setPlaying(true);
-              } else {
-                setPlaying((p) => !p);
-              }
-            }}
+            tint={accentColor(learn.backdrop)}
+            onPress={togglePlay}
             style={styles.transportMain}
           >
             {playing ? "Pause" : finished ? "Watch again" : "Play"}
@@ -247,11 +245,12 @@ export default function LessonScreen() {
             updated.
           </T>
         ) : null}
-      </Card>
+      </View>
 
       {/* Course-complete state */}
       {courseComplete ? (
-        <Card isDark={learn.darkMode} padding={20}>
+        <View>
+          <Rule />
           <T variant="title">Course complete</T>
           <T variant="body" muted style={styles.spaced}>
             You have finished every lesson in {course.title}. Your course
@@ -262,6 +261,7 @@ export default function LessonScreen() {
               isDark={learn.darkMode}
               accessibilityLabel="View certificates in My Learning"
               variant="filled"
+              tint={accentColor(learn.backdrop)}
               onPress={() => router.replace("/templates/learn/(tabs)/learning")}
               style={styles.completeAction}
             >
@@ -278,10 +278,10 @@ export default function LessonScreen() {
               </Button>
             ) : null}
           </View>
-        </Card>
+        </View>
       ) : null}
 
-      {/* Lesson header + notes */}
+      {/* Lesson header + notes — open reading text, no card */}
       <View>
         <T variant="caption" muted>
           Lesson{" "}
@@ -303,14 +303,14 @@ export default function LessonScreen() {
         <SectionProgress index={index} total={lessons.length} percent={learn.progressFor(course)} dark={learn.darkMode} backdrop={learn.backdrop} />
       </View>
 
-      <Card isDark={learn.darkMode} padding={20}>
+      <View>
         <SectionTitle>Lesson notes</SectionTitle>
         {lesson.notes.map((paragraph, i) => (
           <T key={i} variant="body" style={styles.note}>
             {paragraph}
           </T>
         ))}
-      </Card>
+      </View>
 
       {/* Prev / next */}
       <View style={styles.navRow}>
@@ -328,6 +328,7 @@ export default function LessonScreen() {
           accessibilityLabel={next ? `Next lesson: ${next.title}` : "No next lesson"}
           disabled={!next}
           variant="filled"
+          tint={accentColor(learn.backdrop)}
           onPress={() => next && goTo(next)}
           style={styles.navButton}
         >
@@ -441,7 +442,7 @@ const styles = StyleSheet.create({
   completeAction: { alignSelf: "stretch" },
   lessonTitle: { marginTop: 8, lineHeight: 36 },
   sectionProgress: { marginTop: 16, gap: 8 },
-  note: { marginTop: 12, lineHeight: 24 },
+  note: { marginTop: 12, lineHeight: 26 },
   navRow: { flexDirection: "row", gap: 12 },
   navButton: { flex: 1 },
   nextHint: { textAlign: "center" },
