@@ -19,7 +19,7 @@ import {
   Text,
   type TextProps,
 } from "glacia-native";
-import { HugeiconsIcon } from "@hugeicons/react-native";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { useSignal, type BackdropMode } from "./state";
 import type { Article } from "./data";
@@ -27,7 +27,9 @@ import type { Article } from "./data";
 /* ------------------------------------------------------------------ */
 /*  Faces and the one accent. Serif carries the headlines (Georgia     */
 /*  on iOS, the platform serif on Android); mono carries every         */
-/*  dateline figure. The red is a newspaper red — used rarely.         */
+/*  dateline figure. The red is a newspaper red — used rarely: the     */
+/*  Live marker, the Top story kicker, the reading-progress rule,      */
+/*  and the one primary button per screen.                             */
 /* ------------------------------------------------------------------ */
 
 export const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
@@ -213,6 +215,27 @@ export function ListCard({
   );
 }
 
+/**
+ * RuledList — the front page's ruled column: stories separated by
+ * hairlines, no card, no container. Used for every story feed (Top,
+ * For You, Bookmarks, Search results, Related). Settings groupings
+ * keep ListCard; feeds stay open so the photography leads.
+ */
+export function RuledList({ children }: { children: ReactNode }) {
+  const { darkMode } = useSignal();
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <Separator isDark={darkMode} inset={0} /> : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
+  );
+}
+
 export function RowSeparator() {
   const { darkMode } = useSignal();
   return <Separator isDark={darkMode} inset={16} />;
@@ -288,10 +311,46 @@ export function NavRow({
   );
 }
 
+/**
+ * EmptyState — the one empty-state shape: a quiet muted Hugeicons
+ * figure, a serif title, a plain explanation. No emoji, no decoration.
+ */
+export function EmptyState({
+  icon,
+  title,
+  text,
+  children,
+}: {
+  /** A Hugeicons icon (the 44pt figure, muted). */
+  icon: IconSvgElement;
+  title: string;
+  text: string;
+  children?: ReactNode;
+}) {
+  const { darkMode } = useSignal();
+  return (
+    <View style={styles.empty}>
+      <HugeiconsIcon
+        icon={icon}
+        size={44}
+        color={darkMode ? colors.dark.muted : colors.light.muted}
+      />
+      <Headline variant="heading" style={styles.emptyTitle}>
+        {title}
+      </Headline>
+      <T variant="body" muted style={styles.emptyText}>
+        {text}
+      </T>
+      {children}
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ */
-/*  CoverArt — a flat plate in the story's hue, mixed toward the       */
-/*  mode neutral, with a serif monogram. Stands in for photography;    */
-/*  no image assets.                                                   */
+/*  CoverArt — the story's photograph, full-bleed when `bleed` is      */
+/*  set (article cover, lead photo), otherwise a 16pt-radius plate     */
+/*  inside the margins. Falls back to the flat tint plate + serif      */
+/*  monogram only when no photo exists.                                */
 /* ------------------------------------------------------------------ */
 
 export function CoverArt({
@@ -299,6 +358,7 @@ export function CoverArt({
   height = 120,
   large = false,
   image,
+  bleed = false,
 }: {
   article: Article;
   height?: number;
@@ -306,13 +366,20 @@ export function CoverArt({
   /** Bundled cover photo; when provided it replaces the flat plate.
       Falls back to article.image. */
   image?: number;
+  /** Edge-to-edge: spans the full screen width, square corners, so
+      the photograph — not a card — carries the story. */
+  bleed?: boolean;
 }) {
   const { darkMode } = useSignal();
   const photo = image ?? article.image;
   if (photo) {
     return (
       <View
-        style={[styles.cover, { height }]}
+        style={[
+          styles.cover,
+          bleed ? styles.coverBleed : null,
+          { height },
+        ]}
         accessibilityElementsHidden
         importantForAccessibility="no"
       >
@@ -324,6 +391,7 @@ export function CoverArt({
     <View
       style={[
         styles.cover,
+        bleed ? styles.coverBleed : null,
         { height, backgroundColor: plateColor(article.tint, darkMode) },
       ]}
       accessibilityElementsHidden
@@ -346,23 +414,74 @@ export function CoverArt({
 }
 
 /* ------------------------------------------------------------------ */
-/*  StoryRow — one story in a ruled column. Read stories dim; a        */
-/*  quiet "Saved" marks bookmarked stories. Tapping opens the story.   */
+/*  StoryRow — one story in a ruled column. The photograph leads: a    */
+/*  76pt photo thumb, a serif headline, a mono dateline. Read stories  */
+/*  dim; a quiet "Saved" marks bookmarked stories. No chevron — the    */
+/*  headline is the affordance, the way a paper's column is. The       */
+/*  `feature` variant gives the feed's first story a wide photograph   */
+/*  and its dek, so the column has a rhythm instead of identical rows. */
 /* ------------------------------------------------------------------ */
 
 export function StoryRow({
   article,
   reason,
+  feature = false,
 }: {
   article: Article;
   /** e.g. "Because you follow Tech" — shown on the For You feed. */
   reason?: string;
+  /** Wide-photo treatment for the first story in a feed. */
+  feature?: boolean;
 }) {
   const { darkMode, isRead, isBookmarked } = useSignal();
   const read = isRead(article.id);
+  const open = () => router.push(`/templates/news/article/${article.id}`);
+
+  if (feature) {
+    return (
+      <Pressable
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={article.headline}
+        style={({ pressed }) => [
+          styles.featureRow,
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <CoverArt article={article} height={180} />
+        <View style={[styles.featureText, read && styles.readDim]}>
+          <View style={styles.storyMetaRow}>
+            <Figure variant="caption" muted>
+              {article.topic} · {article.timeLabel}
+            </Figure>
+            {isBookmarked(article.id) ? (
+              <T variant="caption" muted>
+                Saved
+              </T>
+            ) : null}
+            {read ? (
+              <Badge tone="muted" isDark={darkMode}>
+                Read
+              </Badge>
+            ) : null}
+          </View>
+          <Headline variant="heading" style={styles.featureHeadline}>
+            {article.headline}
+          </Headline>
+          <T variant="body" muted numberOfLines={2} style={styles.featureDek}>
+            {article.dek}
+          </T>
+          <Figure variant="caption" muted>
+            {article.source} · {article.readMinutes} min read
+          </Figure>
+        </View>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
-      onPress={() => router.push(`/templates/news/article/${article.id}`)}
+      onPress={open}
       accessibilityRole="button"
       accessibilityLabel={article.headline}
       style={({ pressed }) => [
@@ -427,7 +546,6 @@ export function StoryRow({
           </T>
         ) : null}
       </View>
-      <HugeiconsIcon icon={ChevronRightIcon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />
     </Pressable>
   );
 }
@@ -486,11 +604,25 @@ const styles = StyleSheet.create({
   navDetail: {
     flexShrink: 0,
   },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 36,
+    paddingHorizontal: 12,
+    gap: 12,
+  },
+  emptyTitle: { textAlign: "center" },
+  emptyText: { textAlign: "center", marginBottom: 8 },
   cover: {
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: "hidden",
     justifyContent: "center",
     paddingHorizontal: 24,
+  },
+  /** Bleed: the photo spans the full screen width past the 24pt
+   *  screen margins, with square corners. */
+  coverBleed: {
+    borderRadius: 0,
+    marginHorizontal: -24,
   },
   coverMonogram: {
     fontFamily: SERIF,
@@ -499,14 +631,14 @@ const styles = StyleSheet.create({
   storyRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    gap: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 4,
+    gap: 16,
     borderRadius: 12,
   },
   storyThumb: {
-    width: 56,
-    height: 56,
+    width: 76,
+    height: 76,
     borderRadius: 12,
     overflow: "hidden",
     alignItems: "center",
@@ -514,7 +646,7 @@ const styles = StyleSheet.create({
   },
   storyThumbText: {
     fontFamily: SERIF,
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: "600",
   },
   storyMetaRow: {
@@ -524,6 +656,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   storyHeadline: {
+    fontSize: 17,
+    lineHeight: 23,
     fontWeight: "600",
   },
   storyReason: {
@@ -531,5 +665,20 @@ const styles = StyleSheet.create({
   },
   readDim: {
     opacity: 0.55,
+  },
+  featureRow: {
+    paddingVertical: 16,
+    gap: 12,
+  },
+  featureText: {
+    gap: 6,
+  },
+  featureHeadline: {
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  featureDek: {
+    fontSize: 15,
+    lineHeight: 22,
   },
 });

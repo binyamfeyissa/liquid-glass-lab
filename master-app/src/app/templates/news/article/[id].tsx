@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -21,8 +20,7 @@ import {
   CoverArt,
   Figure,
   Headline,
-  ListCard,
-  RowSeparator,
+  RuledList,
   SectionTitle,
   StoryRow,
   T,
@@ -139,14 +137,15 @@ export default function ArticleScreen() {
               A+
             </Button>
           </View>
-          <IconButton
-            accessibilityLabel={bookmarked ? "Remove bookmark" : "Bookmark this story"}
+          <Button
             isDark={signal.darkMode}
+            accessibilityLabel={bookmarked ? "Remove bookmark" : "Bookmark this story"}
+            variant="glass"
+            size="sm"
             onPress={() => signal.toggleBookmark(article.id)}
-            icon={
-              <T variant="caption">{bookmarked ? "Saved" : "Save"}</T>
-            }
-          />
+          >
+            {bookmarked ? "Saved" : "Save"}
+          </Button>
           <IconButton
             accessibilityLabel="Share this story"
             isDark={signal.darkMode}
@@ -161,9 +160,15 @@ export default function ArticleScreen() {
           </T>
         ) : null}
 
-        <T variant="caption" muted>
-          {article.topic} · {article.source}
-        </T>
+        {/* Kicker — topic in the newspaper red, source muted */}
+        <View style={styles.kicker}>
+          <T variant="caption" style={{ color: accentFor(signal.darkMode) }}>
+            {article.topic}
+          </T>
+          <T variant="caption" muted>
+            {article.source}
+          </T>
+        </View>
         <Headline variant="title" style={styles.headline}>
           {article.headline}
         </Headline>
@@ -175,7 +180,8 @@ export default function ArticleScreen() {
           min read
         </Figure>
 
-        <CoverArt article={article} height={192} large image={article.image} />
+        {/* The photograph bleeds edge to edge — no card, no radius */}
+        <CoverArt article={article} height={220} large bleed image={article.image} />
 
         <View style={styles.body}>
           {article.body.map((paragraph, i) => (
@@ -200,6 +206,7 @@ export default function ArticleScreen() {
             isDark={signal.darkMode}
             accessibilityLabel={bookmarked ? "Remove bookmark" : "Bookmark this story"}
             variant={bookmarked ? "glass" : "filled"}
+            tint={bookmarked ? undefined : accentFor(signal.darkMode)}
             onPress={() => signal.toggleBookmark(article.id)}
           >
             {bookmarked ? "Bookmarked" : "Bookmark this story"}
@@ -209,14 +216,11 @@ export default function ArticleScreen() {
         {related.length > 0 ? (
           <View>
             <SectionTitle>Related stories</SectionTitle>
-            <ListCard>
-              {related.map((rel, i) => (
-                <React.Fragment key={rel.id}>
-                  {i > 0 ? <RowSeparator /> : null}
-                  <StoryRow article={rel} />
-                </React.Fragment>
+            <RuledList>
+              {related.map((rel) => (
+                <StoryRow key={rel.id} article={rel} />
               ))}
-            </ListCard>
+            </RuledList>
           </View>
         ) : null}
       </ScrollView>
@@ -247,7 +251,8 @@ const styles = StyleSheet.create({
   copiedNote: {
     alignSelf: "flex-end",
   },
-  headline: { lineHeight: 40 },
+  kicker: { flexDirection: "row", gap: 8 },
+  headline: { fontSize: 30, lineHeight: 38 },
   dek: { fontSize: 17, lineHeight: 25 },
   body: { gap: 16, marginTop: 4 },
   endCard: { gap: 8, marginTop: 8 },
