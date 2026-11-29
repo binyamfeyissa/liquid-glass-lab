@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -13,7 +13,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import { useSocial } from "../state";
-import { GradientTile, T } from "../ui";
+import { GradientTile, T, accentColor } from "../ui";
 
 const SEGMENT_MS = 4000;
 
@@ -125,16 +125,24 @@ export default function StoryViewerScreen() {
         />
       </View>
 
-      {/* Tap zones: back / forward */}
+      {/* Stage: the photo fills the frame; its caption sits below it
+          in type, never overlaid on the image. */}
       <View style={styles.stage}>
-        <GradientTile
-          gradient={segment.gradient}
-          label={segment.text}
-          height={430}
-          radius={20}
-          fontSize={30}
-          image={segment.image}
-        />
+        {segment.image ? (
+          <Image
+            source={segment.image}
+            style={styles.stageImage}
+            resizeMode="cover"
+          />
+        ) : (
+          <GradientTile
+            gradient={segment.gradient}
+            label={segment.text}
+            height={430}
+            radius={20}
+            fontSize={30}
+          />
+        )}
         <Pressable
           style={styles.tapLeft}
           onPress={() => {
@@ -158,11 +166,18 @@ export default function StoryViewerScreen() {
         />
       </View>
 
+      {/* Caption — the segment's words, in type below the photo */}
+      {segment.image ? (
+        <T variant="title" style={styles.caption}>
+          {segment.text}
+        </T>
+      ) : null}
+
       {/* Reply */}
       {sent ? (
         <View style={styles.sentBox}>
           <T variant="body">Reply sent to {user.name.split(" ")[0]}</T>
-          <Button isDark={social.darkMode} accessibilityLabel="Done" variant="filled" onPress={() => router.back()}>
+          <Button isDark={social.darkMode} accessibilityLabel="Done" variant="filled" tint={accentColor(social.backdrop)} onPress={() => router.back()}>
             Done
           </Button>
         </View>
@@ -183,6 +198,7 @@ export default function StoryViewerScreen() {
             isDark={social.darkMode}
             accessibilityLabel="Send story reply"
             variant="filled"
+            tint={accentColor(social.backdrop)}
             disabled={!reply.trim()}
             onPress={sendReply}
           >
@@ -219,6 +235,8 @@ const styles = StyleSheet.create({
   barFill: { height: "100%", borderRadius: 2 },
   authorRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   stage: { position: "relative" },
+  stageImage: { width: "100%", height: 430, borderRadius: 20 },
+  caption: { lineHeight: 32 },
   tapLeft: { position: "absolute", left: 0, top: 0, bottom: 0, width: "30%" },
   tapRight: { position: "absolute", right: 0, top: 0, bottom: 0, width: "30%" },
   replyRow: { flexDirection: "row", alignItems: "flex-end", gap: 12 },

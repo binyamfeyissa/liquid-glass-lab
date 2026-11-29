@@ -6,10 +6,9 @@ import { Avatar, Button } from "glacia-native";
 import { useSocial } from "./state";
 import {
   Figure,
-  ListCard,
-  RowSeparator,
   T,
   accentColor,
+  hairlineColor,
   pressedFill,
 } from "./ui";
 
@@ -27,13 +26,13 @@ export default function MessagesScreen() {
       </Button>
       <T variant="title">Messages</T>
 
-      <ListCard>
+      <View>
         {social.conversations.map((conv, i) => {
           const user = social.userById(conv.userId);
           const last = conv.messages[conv.messages.length - 1];
           return (
             <React.Fragment key={conv.id}>
-              {i > 0 ? <RowSeparator /> : null}
+              {i > 0 ? <View style={[styles.rule, { backgroundColor: hairlineColor(social.backdrop) }]} /> : null}
               <Pressable
                 onPress={() => {
                   social.openConversation(conv.id);
@@ -74,7 +73,7 @@ export default function MessagesScreen() {
             </React.Fragment>
           );
         })}
-      </ListCard>
+      </View>
 
       <T variant="caption" muted style={styles.foot}>
         New conversations start from a profile or a post
@@ -97,9 +96,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
     borderRadius: 12,
   },
+  rule: { height: 1 },
   nameRow: {
     flexDirection: "row",
     alignItems: "center",

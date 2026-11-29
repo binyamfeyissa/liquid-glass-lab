@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Avatar, Button, Field, Input } from "glacia-native";
 
 import { useSocial, type Message } from "../state";
-import { Figure, T, bubbleTint, raisedFill } from "../ui";
+import { Figure, T, accentColor, bubbleTint, raisedFill } from "../ui";
 
 /**
  * Chat bubbles are composed locally from plain views — glacia-native 0.6.0
@@ -132,6 +132,7 @@ export default function ThreadScreen() {
           isDark={social.darkMode}
           accessibilityLabel="Send message"
           variant="filled"
+          tint={accentColor(social.backdrop)}
           disabled={!draft.trim()}
           onPress={send}
         >

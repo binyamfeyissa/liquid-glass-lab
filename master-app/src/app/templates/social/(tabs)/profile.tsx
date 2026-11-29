@@ -7,6 +7,7 @@ import { useSocial } from "../state";
 import {
   BackdropControl,
   Figure,
+  GradientTile,
   ListCard,
   NavRow,
   PostCard,
@@ -15,6 +16,7 @@ import {
   SectionTitle,
   SettingRow,
   T,
+  accentColor,
   compact,
 } from "../ui";
 
@@ -41,15 +43,25 @@ export default function ProfileScreen() {
 
   return (
     <Screen belowTabBar title="Profile">
+      {/* Photo banner, avatar overlapping its lower edge */}
+      <GradientTile
+        gradient={social.me.gradient}
+        label={social.me.name}
+        height={120}
+        radius={20}
+        image={social.me.image}
+      />
       {/* Header */}
       <View style={styles.header}>
-        <Avatar
-          name={social.me.name}
-          source={social.me.image}
-          size="lg"
-          isDark={social.darkMode}
-          status={social.activityStatus ? "online" : undefined}
-        />
+        <View style={styles.avatarOverlap}>
+          <Avatar
+            name={social.me.name}
+            source={social.me.image}
+            size="lg"
+            isDark={social.darkMode}
+            status={social.activityStatus ? "online" : undefined}
+          />
+        </View>
         <View style={styles.flex1}>
           <T variant="heading">{social.me.name}</T>
           <T variant="body" muted>
@@ -178,6 +190,7 @@ export default function ProfileScreen() {
                 isDark={social.darkMode}
                 accessibilityLabel="Done editing"
                 variant="filled"
+                tint={accentColor(social.backdrop)}
                 onPress={() => setEditOpen(false)}
               >
                 Done
@@ -208,6 +221,7 @@ export default function ProfileScreen() {
                 isDark={social.darkMode}
                 accessibilityLabel="Save profile"
                 variant="filled"
+                tint={accentColor(social.backdrop)}
                 disabled={!name.trim()}
                 onPress={save}
               >
@@ -224,6 +238,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 16 },
+  avatarOverlap: { marginTop: -48 },
   bio: { lineHeight: 22 },
   counts: { flexDirection: "row", gap: 12 },
   count: { flex: 1, alignItems: "center", gap: 4 },
