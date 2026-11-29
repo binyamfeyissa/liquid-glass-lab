@@ -2,12 +2,16 @@ import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Avatar, Button, Field, Input, Switch } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CreditCardIcon from "@hugeicons/core-free-icons/CreditCardIcon";
+import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
 
 import { useRide } from "../state";
 import { USER_IMAGE } from "../data";
 import {
   BackdropControl,
   Figure,
+  IconMark,
   ListCard,
   NavRow,
   RowSeparator,
@@ -16,6 +20,7 @@ import {
   SettingRow,
   Stars,
   T,
+  accentColor,
 } from "../ui";
 
 export default function ProfileScreen() {
@@ -70,6 +75,17 @@ export default function ProfileScreen() {
             title="Saved places"
             description="Home, work and favourites"
             detail={`${ride.savedPlaces.length}`}
+            icon={
+              <IconMark
+                icon={
+                  <HugeiconsIcon
+                    icon={Location01Icon}
+                    size={20}
+                    color={ride.darkMode ? "rgba(237,237,237,0.6)" : "rgba(31,27,22,0.55)"}
+                  />
+                }
+              />
+            }
             onPress={() => router.push("/templates/ride/places")}
           />
           <RowSeparator />
@@ -80,6 +96,17 @@ export default function ProfileScreen() {
               ride.defaultCard
                 ? `${ride.defaultCard.brand} ••${ride.defaultCard.last4}`
                 : "None"
+            }
+            icon={
+              <IconMark
+                icon={
+                  <HugeiconsIcon
+                    icon={CreditCardIcon}
+                    size={20}
+                    color={ride.darkMode ? "rgba(237,237,237,0.6)" : "rgba(31,27,22,0.55)"}
+                  />
+                }
+              />
             }
             onPress={() => router.push("/templates/ride/payment")}
           />
@@ -134,7 +161,13 @@ export default function ProfileScreen() {
               {savedNote}
             </T>
           ) : null}
-          <Button isDark={ride.darkMode} accessibilityLabel="Save profile" variant="filled" onPress={save}>
+          <Button
+            isDark={ride.darkMode}
+            accessibilityLabel="Save profile"
+            variant="filled"
+            tint={accentColor(ride.backdrop)}
+            onPress={save}
+          >
             Save profile
           </Button>
         </View>

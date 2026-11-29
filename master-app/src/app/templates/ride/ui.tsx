@@ -20,13 +20,33 @@ import {
   type TextProps,
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import Airplane01Icon from "@hugeicons/core-free-icons/Airplane01Icon";
+import Briefcase01Icon from "@hugeicons/core-free-icons/Briefcase01Icon";
+import Building01Icon from "@hugeicons/core-free-icons/Building01Icon";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import Dumbbell01Icon from "@hugeicons/core-free-icons/Dumbbell01Icon";
+import Hospital01Icon from "@hugeicons/core-free-icons/Hospital01Icon";
+import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
+import ShoppingBag01Icon from "@hugeicons/core-free-icons/ShoppingBag01Icon";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import Train01Icon from "@hugeicons/core-free-icons/Train01Icon";
+import Tree01Icon from "@hugeicons/core-free-icons/Tree01Icon";
 import { useRide, type BackdropMode, type Trip } from "./state";
-import type { Fare } from "./data";
+import type { Fare, Place } from "./data";
 
 /* ------------------------------------------------------------------ */
-/*  Theme tokens — one graphite/warm ramp, one signal yellow.        */
+/*  Design system — Drift.                                             */
+/*  One graphite/warm ramp, one signal yellow, one mono face.           */
+/*  Signal yellow is the cab sign: #f5c518 on graphite and photo,      */
+/*  #a16207 on broken white, where full yellow cannot carry text.       */
+/*  Type: Glacia Text (title / heading / body / caption / label);       */
+/*  every figure — fares, distances, durations, plates, ETAs — in the   */
+/*  mono face with tabular figures, so columns line up.                 */
+/*  Spacing: 24pt screen margins, 24pt section gaps, 16pt card pad,    */
+/*  12pt rows. Hairlines separate rows; cards only group what belongs   */
+/*  together. Glass lives in the TabBar and floating controls only —    */
+/*  the map and the trip content stay grounded and readable.            */
 /* ------------------------------------------------------------------ */
 
 export const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
@@ -42,6 +62,16 @@ export function accentColor(mode: BackdropMode): string {
 /** Primary ink per mode, for marks drawn outside Glacia Text. */
 export function inkColor(mode: BackdropMode): string {
   return mode === "light" ? "#1f1b16" : "#ededed";
+}
+
+/** Hairline per mode, for separators and the stage connector. */
+export function hairlineColor(mode: BackdropMode): string {
+  return mode === "light" ? "rgba(31,27,22,0.12)" : "rgba(237,237,237,0.12)";
+}
+
+/** Quiet wash per mode, for icon marks and selected rows. */
+export function washColor(mode: BackdropMode): string {
+  return mode === "light" ? "rgba(31,27,22,0.06)" : "rgba(237,237,237,0.08)";
 }
 
 /* ------------------------------------------------------------------ */
@@ -79,7 +109,7 @@ export function Figure({ style, ...rest }: TextProps) {
 /* ------------------------------------------------------------------ */
 /*  Backdrop — the three backgrounds, and nothing else.                */
 /*  Dark: graphite #141415. Light: broken white #f7f4ee.               */
-/*  Photo: the palm photo, full-bleed, under a neutral scrim.         */
+/*  Photo: the palm photo, full-bleed, under a neutral scrim.          */
 /* ------------------------------------------------------------------ */
 
 export function Backdrop() {
@@ -228,16 +258,92 @@ export function SettingRow({
   );
 }
 
-/** A tappable list row with a chevron, for menus and link lists. */
+/* ------------------------------------------------------------------ */
+/*  IconMark — a 40pt rounded-square mark for one Hugeicons glyph,     */
+/*  on the quiet wash. Places, cards and menu rows all use it, so      */
+/*  every row leads with the same shape and weight.                     */
+/* ------------------------------------------------------------------ */
+
+export function IconMark({
+  icon,
+  accent,
+}: {
+  /** The glyph, already sized and coloured by the caller. */
+  icon: ReactNode;
+  /** Accent wash instead of the neutral wash (selected rows). */
+  accent?: boolean;
+}) {
+  const { backdrop } = useRide();
+  return (
+    <View
+      style={[
+        styles.iconMark,
+        {
+          backgroundColor: accent
+            ? backdrop === "light"
+              ? "rgba(161,98,7,0.12)"
+              : "rgba(245,197,24,0.14)"
+            : washColor(backdrop),
+        },
+      ]}
+    >
+      {icon}
+    </View>
+  );
+}
+
+/** The place's own glyph, by label — the Apple Maps place-sheet mark. */
+export function placeIconFor(place: Place) {
+  const label = place.label.toLowerCase();
+  if (label.includes("home")) return Home01Icon;
+  if (label.includes("work") || label.includes("office") || label.includes("hq"))
+    return Briefcase01Icon;
+  if (label.includes("gym") || label.includes("studio")) return Dumbbell01Icon;
+  if (label.includes("airport")) return Airplane01Icon;
+  if (label.includes("station")) return Train01Icon;
+  if (label.includes("mall") || label.includes("shop")) return ShoppingBag01Icon;
+  if (label.includes("park")) return Tree01Icon;
+  if (label.includes("hospital")) return Hospital01Icon;
+  if (label.includes("office") || label.includes("founders")) return Building01Icon;
+  return Location01Icon;
+}
+
+/** A place row's leading mark: its own glyph on the quiet wash. */
+export function PlaceMark({ place, selected }: { place: Place; selected?: boolean }) {
+  const { backdrop, darkMode } = useRide();
+  const Icon = placeIconFor(place);
+  return (
+    <IconMark
+      accent={selected}
+      icon={
+        <HugeiconsIcon
+          icon={Icon}
+          size={20}
+          color={
+            selected
+              ? accentColor(backdrop)
+              : darkMode
+                ? colors.dark.muted
+                : colors.light.muted
+          }
+        />
+      }
+    />
+  );
+}
+
+/** A tappable list row with an optional leading mark and a chevron. */
 export function NavRow({
   title,
   description,
   detail,
+  icon,
   onPress,
 }: {
   title: string;
   description?: string;
   detail?: string;
+  icon?: ReactNode;
   onPress: () => void;
 }) {
   const { darkMode } = useRide();
@@ -253,6 +359,7 @@ export function NavRow({
         },
       ]}
     >
+      {icon ? <View style={styles.navIcon}>{icon}</View> : null}
       <View style={styles.settingText}>
         <T variant="body">{title}</T>
         {description ? (
@@ -271,21 +378,37 @@ export function NavRow({
   );
 }
 
+/** A quiet centred empty state: a title, one line of body, nothing else. */
+export function EmptyState({ title, body }: { title: string; body: string }) {
+  return (
+    <View style={styles.emptyState}>
+      <T variant="heading">{title}</T>
+      <T variant="body" muted style={styles.emptyBody}>
+        {body}
+      </T>
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  MapPanel — a composed "map": neutral ground, street lines drawn    */
 /*  from plain Views, the route in signal yellow and two plain pins.   */
 /*  No map library, no tiles, no network. `progress` (0–1) fills       */
-/*  the route.                                                         */
+/*  the route. The ground is opaque in every mode, so the photo        */
+/*  background never interferes with the map. `meta` is the trip's     */
+/*  distance and duration, read at a glance in the top chip.           */
 /* ------------------------------------------------------------------ */
 
 export function MapPanel({
   height = 220,
   progress = 0,
   destinationLabel,
+  meta,
 }: {
   height?: number;
   progress?: number;
   destinationLabel?: string;
+  meta?: string;
 }) {
   const { darkMode, backdrop } = useRide();
   const ground = darkMode ? "#19191b" : "#efe9df";
@@ -296,17 +419,17 @@ export function MapPanel({
   return (
     <View style={[styles.map, { height, backgroundColor: ground }]}>
       {/* Streets: horizontal + vertical slabs. */}
-      {[36, 92, 148].map((top) => (
+      {[32, 84, 136, 188].map((top) => (
         <View key={`h${top}`} style={[styles.streetH, { top, backgroundColor: street }]} />
       ))}
-      {[58, 148, 238].map((left) => (
+      {[52, 132, 212, 292].map((left) => (
         <View key={`v${left}`} style={[styles.streetV, { left, backgroundColor: street }]} />
       ))}
       {/* A park block and a river, as neutral steps in the ground. */}
       <View
         style={[
           styles.mapBlock,
-          { top: 104, left: 160, width: 66, height: 34, backgroundColor: block },
+          { top: 148, left: 150, width: 66, height: 34, backgroundColor: block },
         ]}
       />
       <View
@@ -348,6 +471,13 @@ export function MapPanel({
       <View style={[styles.pin, styles.pinDest, { backgroundColor: accent }]}>
         <View style={styles.pinDotDest} />
       </View>
+      {meta ? (
+        <View style={[styles.mapChip, styles.mapChipTop]}>
+          <Figure variant="caption" style={styles.mapChipText}>
+            {meta}
+          </Figure>
+        </View>
+      ) : null}
       <View style={styles.mapChip}>
         <T variant="caption" style={styles.mapChipText}>
           {destinationLabel ? `To ${destinationLabel}` : "248 Maple St · pickup"}
@@ -358,8 +488,68 @@ export function MapPanel({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Stars — a 1–5 star display or picker, drawn with Lucide stars.    */
-/*  Filled stars are plain ink; the accent stays off the chrome.       */
+/*  StageTracker — the trip's four stages as dots on one hairline:     */
+/*  done dots are ink, the current dot is the accent at 16pt, the      */
+/*  rest are muted. The library has no stage/step indicator, so this   */
+/*  stays a template-local composition.                                */
+/* ------------------------------------------------------------------ */
+
+export function StageTracker({
+  stages,
+  current,
+}: {
+  stages: string[];
+  /** Index of the stage in progress. */
+  current: number;
+}) {
+  const { backdrop } = useRide();
+  const accent = accentColor(backdrop);
+  const ink = inkColor(backdrop);
+  return (
+    <View style={styles.stageWrap}>
+      <View
+        style={[
+          styles.stageLine,
+          { backgroundColor: hairlineColor(backdrop) },
+        ]}
+      />
+      <View style={styles.stageRow}>
+        {stages.map((label, i) => {
+          const done = i < current;
+          const isCurrent = i === current;
+          return (
+            <View key={label} style={styles.stageItem}>
+              <View
+                style={[
+                  styles.stageDot,
+                  done && { backgroundColor: ink },
+                  isCurrent && {
+                    backgroundColor: accent,
+                    width: 16,
+                    height: 16,
+                    borderRadius: 8,
+                  },
+                ]}
+              />
+              <T
+                variant="caption"
+                muted={!done && !isCurrent}
+                style={styles.stageLabel}
+              >
+                {label}
+              </T>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Stars — a 1–5 star display or picker, drawn with Hugeicons stars.  */
+/*  Filled stars are plain ink; the accent stays off the chrome. The   */
+/*  library has no rating widget, so this stays template-local.        */
 /* ------------------------------------------------------------------ */
 
 export function Stars({
@@ -442,8 +632,9 @@ export function FareBreakdown({ fare, tip = 0 }: { fare: Fare; tip?: number }) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  TripRow — one past trip, used on Activity. Leads with a Glacia     */
-/*  Avatar: the destination's monogram is the mark — no emoji.         */
+/*  TripRow — one past trip, used on Activity. Leads with the          */
+/*  driver's photo; the status wears the semantic tone: Completed is   */
+/*  success, Unpaid is destructive, Cancelled is muted.                */
 /* ------------------------------------------------------------------ */
 
 export function TripRow({ trip, onPress }: { trip: Trip; onPress?: () => void }) {
@@ -462,7 +653,7 @@ export function TripRow({ trip, onPress }: { trip: Trip; onPress?: () => void })
       <View style={styles.tripRight}>
         <Figure variant="body">{money(trip.fare.total + trip.tip)}</Figure>
         <Badge
-          tone={trip.status === "unpaid" ? "destructive" : "muted"}
+          tone={trip.status === "unpaid" ? "destructive" : trip.status === "cancelled" ? "muted" : "success"}
           isDark={darkMode}
         >
           {trip.status === "completed" ? "Completed" : trip.status === "unpaid" ? "Unpaid" : "Cancelled"}
@@ -528,6 +719,14 @@ const styles = StyleSheet.create({
   settingControl: {
     flexShrink: 0,
   },
+  iconMark: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -535,6 +734,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 12,
     borderRadius: 12,
+  },
+  navIcon: {
+    flexShrink: 0,
   },
   navDetail: {
     flexShrink: 0,
@@ -550,6 +752,14 @@ const styles = StyleSheet.create({
   tripRight: {
     alignItems: "flex-end",
     gap: 4,
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 4,
+  },
+  emptyBody: {
+    textAlign: "center",
   },
   map: {
     borderRadius: 20,
@@ -619,8 +829,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
+  mapChipTop: {
+    left: 12,
+    top: 12,
+    bottom: undefined,
+  },
   mapChipText: {
     color: "#fff",
+  },
+  stageWrap: {
+    position: "relative",
+  },
+  stageLine: {
+    position: "absolute",
+    left: "12%",
+    right: "12%",
+    top: 5,
+    height: 1.5,
+  },
+  stageRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  stageItem: {
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  stageDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: "rgba(127,127,127,0.4)",
+  },
+  stageLabel: {
+    textAlign: "center",
   },
   stars: {
     flexDirection: "row",

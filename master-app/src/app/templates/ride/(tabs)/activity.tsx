@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Button } from "glacia-native";
 
 import { useRide } from "../state";
-import { ListCard, RowSeparator, Screen, SectionTitle, T, TripRow } from "../ui";
+import { EmptyState, ListCard, RowSeparator, Screen, SectionTitle, TripRow } from "../ui";
 
 export default function ActivityScreen() {
   const ride = useRide();
@@ -49,9 +49,10 @@ export default function ActivityScreen() {
             ))}
           </ListCard>
         ) : (
-          <T variant="body" muted>
-            No trips yet — your first ride will land here
-          </T>
+          <EmptyState
+            title="No trips yet"
+            body="Your first ride will land here, with its receipt and rating."
+          />
         )}
       </View>
 

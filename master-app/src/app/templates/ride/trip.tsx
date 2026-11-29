@@ -5,7 +5,7 @@ import { AlertDialog, Avatar, Button, Card, Progress } from "glacia-native";
 
 import { driverForClass, fareFor, classById } from "./data";
 import { useRide } from "./state";
-import { Figure, ListCard, MapPanel, RowSeparator, Screen, SectionTitle, T, accentColor, money } from "./ui";
+import { Figure, ListCard, MapPanel, RowSeparator, Screen, SectionTitle, StageTracker, T, accentColor, money } from "./ui";
 
 type Stage = "searching" | "arriving" | "ontrip";
 
@@ -20,6 +20,8 @@ const STAGE_LABEL: Record<Stage, string> = {
   arriving: "Driver is on the way",
   ontrip: "On trip",
 };
+
+const STAGES = ["Matched", "Driver arriving", "On trip", "Arrived"];
 
 export default function TripScreen() {
   const ride = useRide();
@@ -87,47 +89,22 @@ export default function TripScreen() {
       subtitle={`${rc.name} · To ${booking.destination.label}`}
     >
       <Card isDark={ride.darkMode} padding={0} style={styles.mapCard}>
-        <MapPanel height={190} progress={routeProgress} destinationLabel={booking.destination.label} />
+        <MapPanel
+          height={210}
+          progress={routeProgress}
+          destinationLabel={booking.destination.label}
+          meta={`${booking.destination.distanceKm.toFixed(1)} km · ${booking.destination.durationMin} min`}
+        />
       </Card>
 
-      {/* Stage tracker */}
+      {/* Stage tracker: four dots on one hairline, the current one in
+          the accent — calm, no animation beyond the progress bar. */}
       <ListCard>
         <View style={styles.stageBody}>
-          <View style={styles.stageRow}>
-            {["Matched", "Driver arriving", "On trip", "Arrived"].map((label, i) => {
-              const done = i < stageIndex + 1;
-              const current = i === stageIndex + 1;
-              return (
-                <View key={label} style={styles.stageItem}>
-                  <View
-                    style={[
-                      styles.stageDot,
-                      done && {
-                        backgroundColor: ride.darkMode
-                          ? "rgba(255,255,255,0.45)"
-                          : "rgba(0,0,0,0.4)",
-                      },
-                      current && {
-                        backgroundColor: accentColor(ride.backdrop),
-                        width: 16,
-                        height: 16,
-                        borderRadius: 8,
-                      },
-                    ]}
-                  />
-                  <T
-                    variant="caption"
-                    muted={!done && !current}
-                    style={styles.stageLabel}
-                  >
-                    {label}
-                  </T>
-                </View>
-              );
-            })}
-          </View>
+          <StageTracker stages={STAGES} current={stageIndex + 1} />
           <Progress
             value={stage === "searching" ? progress : stage === "arriving" ? 45 : 80}
+            tint={accentColor(ride.backdrop)}
             accessibilityLabel="Trip progress"
             isDark={ride.darkMode}
           />
@@ -187,6 +164,7 @@ export default function TripScreen() {
           accessibilityLabel={stage === "arriving" ? "Simulate driver arrival" : "Simulate arrival at destination"}
           variant="filled"
           size="lg"
+          tint={accentColor(ride.backdrop)}
           onPress={advance}
         >
           {stage === "arriving" ? "Simulate: driver is here" : "Simulate: arrive at destination"}
@@ -230,24 +208,6 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 16,
     gap: 16,
-  },
-  stageRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  stageItem: {
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-  },
-  stageDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "rgba(127,127,127,0.4)",
-  },
-  stageLabel: {
-    textAlign: "center",
   },
   center: { textAlign: "center" },
   driverRow: {

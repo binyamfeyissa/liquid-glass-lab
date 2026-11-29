@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Avatar, Badge, Button, Card, Chip } from "glacia-native";
 
 import { useRide } from "./state";
-import { FareBreakdown, Figure, Screen, SectionTitle, Stars, T, money } from "./ui";
+import { FareBreakdown, Figure, Screen, SectionTitle, Stars, T, accentColor, money } from "./ui";
 
 const TIP_OPTIONS = [0, 0.05, 0.1, 0.15];
 
@@ -49,10 +49,13 @@ export default function CompleteScreen() {
               ? ` · Charged to ${ride.defaultCard.brand} ••${ride.defaultCard.last4}`
               : ""}
           </T>
+          <Figure variant="caption" muted>
+            {`Trip ${trip.id} · ${trip.dateLabel}`}
+          </Figure>
           <View style={styles.doneStars}>
             <Stars value={trip.rating ?? rating} />
           </View>
-          <Badge tone="muted" isDark={ride.darkMode}>
+          <Badge tone="success" isDark={ride.darkMode}>
             Completed
           </Badge>
         </Card>
@@ -60,6 +63,7 @@ export default function CompleteScreen() {
           isDark={ride.darkMode}
           accessibilityLabel="Done — back to home"
           variant="filled"
+          tint={accentColor(ride.backdrop)}
           onPress={() => router.replace("/templates/ride/(tabs)")}
         >
           Done
@@ -120,6 +124,7 @@ export default function CompleteScreen() {
         accessibilityLabel={`Pay ${money(trip.fare.total + tip)}`}
         variant="filled"
         size="lg"
+        tint={accentColor(ride.backdrop)}
         onPress={() => ride.payTrip(trip.id, tip, rating)}
       >{`Pay ${money(trip.fare.total + tip)}${ride.defaultCard ? ` · ${ride.defaultCard.brand} ••${ride.defaultCard.last4}` : ""}`}</Button>
       <T variant="caption" muted style={styles.foot}>
