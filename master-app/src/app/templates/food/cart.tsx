@@ -7,14 +7,15 @@ import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { useFood } from "./state";
 import {
   BackButton,
-  ListCard,
   MONO,
   Meta,
+  OpenList,
   QuantityStepper,
   RestaurantThumb,
   RowSeparator,
   SectionTitle,
   T,
+  accentColor,
   money,
   negativeColor,
   positiveColor,
@@ -50,6 +51,7 @@ export default function CartScreen() {
               isDark={food.darkMode}
               accessibilityLabel="Browse restaurants"
               variant="filled"
+              tint={accentColor(food.backdrop)}
               onPress={() => router.replace("/templates/food/(tabs)")}
               style={styles.emptyButton}
             >
@@ -58,50 +60,45 @@ export default function CartScreen() {
           </View>
         ) : (
           <>
-            {/* Restaurant header */}
+            {/* Restaurant header — an open row, not a card */}
             <Pressable
               onPress={() => router.push(`/templates/food/restaurant/${restaurant.id}`)}
               accessibilityRole="button"
               accessibilityLabel={`Back to ${restaurant.name} menu`}
             >
-              <ListCard>
-                <View style={styles.restaurantRow}>
-                  <RestaurantThumb restaurant={restaurant} />
-                  <View style={styles.flex1}>
-                    <T variant="body">{restaurant.name}</T>
-                    <T variant="caption" muted>
-                      {restaurant.cuisine} · {restaurant.eta}
-                    </T>
-                  </View>
-                  <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[food.darkMode ? "dark" : "light"].muted} />
+              <View style={styles.restaurantRow}>
+                <RestaurantThumb restaurant={restaurant} />
+                <View style={styles.flex1}>
+                  <T variant="body">{restaurant.name}</T>
+                  <T variant="caption" muted>
+                    {restaurant.cuisine} · {restaurant.eta}
+                  </T>
                 </View>
-              </ListCard>
+                <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[food.darkMode ? "dark" : "light"].muted} />
+              </View>
             </Pressable>
 
             {/* Line items */}
             <View>
               <SectionTitle>Items</SectionTitle>
-              <ListCard>
-                {food.cartLines.map((line, i) => (
-                  <React.Fragment key={line.item.id}>
-                    {i > 0 ? <RowSeparator /> : null}
-                    <View style={styles.lineRow}>
-                      <View style={styles.flex1}>
-                        <T variant="body" numberOfLines={1}>
-                          {line.item.name}
-                        </T>
-                        <Meta>
-                          {money(line.item.price)} each
-                        </Meta>
-                      </View>
-                      <QuantityStepper itemId={line.item.id} small />
-                      <T variant="body" style={styles.lineTotal}>
-                        {money(line.item.price * line.qty)}
+              <OpenList>
+                {food.cartLines.map((line) => (
+                  <View key={line.item.id} style={styles.lineRow}>
+                    <View style={styles.flex1}>
+                      <T variant="body" numberOfLines={1}>
+                        {line.item.name}
                       </T>
+                      <Meta>
+                        {money(line.item.price)} each
+                      </Meta>
                     </View>
-                  </React.Fragment>
+                    <QuantityStepper itemId={line.item.id} small />
+                    <T variant="body" style={styles.lineTotal}>
+                      {money(line.item.price * line.qty)}
+                    </T>
+                  </View>
                 ))}
-              </ListCard>
+              </OpenList>
               <View style={styles.clearWrap}>
                 <Button
                   variant="ghost"
@@ -123,14 +120,12 @@ export default function CartScreen() {
             <View>
               <SectionTitle>Promo code</SectionTitle>
               {food.promoCode ? (
-                <ListCard>
-                  <View style={styles.promoApplied}>
-                    <Badge tone="muted" isDark={food.darkMode}>{`${food.promoCode} — 10% off`}</Badge>
-                    <T variant="body" muted style={styles.flex1}>
-                      You save {money(food.promoDiscount)} on this order
-                    </T>
-                  </View>
-                </ListCard>
+                <View style={styles.promoApplied}>
+                  <Badge tone="muted" isDark={food.darkMode}>{`${food.promoCode} — 10% off`}</Badge>
+                  <T variant="body" muted style={styles.flex1}>
+                    You save {money(food.promoDiscount)} on this order
+                  </T>
+                </View>
               ) : (
                 <View style={styles.promoRow}>
                   <View style={styles.flex1}>
@@ -157,47 +152,45 @@ export default function CartScreen() {
               )}
             </View>
 
-            {/* Totals */}
+            {/* Totals — an open receipt, hairline rule above the total */}
             <View>
               <SectionTitle>Summary</SectionTitle>
-              <ListCard>
+              <View style={styles.totalRow}>
+                <T variant="body" muted>
+                  Subtotal
+                </T>
+                <T variant="body" style={styles.figure}>
+                  {money(food.cartSubtotal)}
+                </T>
+              </View>
+              {food.promoDiscount > 0 ? (
                 <View style={styles.totalRow}>
                   <T variant="body" muted>
-                    Subtotal
+                    Promo (FORK10)
                   </T>
-                  <T variant="body" style={styles.figure}>
-                    {money(food.cartSubtotal)}
-                  </T>
-                </View>
-                {food.promoDiscount > 0 ? (
-                  <View style={styles.totalRow}>
-                    <T variant="body" muted>
-                      Promo (FORK10)
-                    </T>
-                    <T
-                      variant="body"
-                      style={[styles.figure, { color: positiveColor(food.darkMode) }]}
-                    >
-                      −{money(food.promoDiscount)}
-                    </T>
-                  </View>
-                ) : null}
-                <View style={styles.totalRow}>
-                  <T variant="body" muted>
-                    Delivery
-                  </T>
-                  <T variant="body" style={styles.figure}>
-                    {deliveryFee === 0 ? "Free" : money(deliveryFee)}
+                  <T
+                    variant="body"
+                    style={[styles.figure, { color: positiveColor(food.darkMode) }]}
+                  >
+                    −{money(food.promoDiscount)}
                   </T>
                 </View>
-                <RowSeparator />
-                <View style={styles.totalRow}>
-                  <T variant="heading">Total</T>
-                  <T variant="heading" style={styles.figure}>
-                    {money(total)}
-                  </T>
-                </View>
-              </ListCard>
+              ) : null}
+              <View style={styles.totalRow}>
+                <T variant="body" muted>
+                  Delivery
+                </T>
+                <T variant="body" style={styles.figure}>
+                  {deliveryFee === 0 ? "Free" : money(deliveryFee)}
+                </T>
+              </View>
+              <RowSeparator />
+              <View style={styles.totalRow}>
+                <T variant="heading">Total</T>
+                <T variant="heading" style={styles.figure}>
+                  {money(total)}
+                </T>
+              </View>
             </View>
           </>
         )}
@@ -210,6 +203,7 @@ export default function CartScreen() {
             accessibilityLabel="Go to checkout"
             variant="filled"
             size="lg"
+            tint={accentColor(food.backdrop)}
             onPress={() => router.push("/templates/food/checkout")}
           >{`Checkout · ${money(total)}`}</Button>
         </View>
@@ -245,15 +239,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
+    paddingVertical: 12,
   },
   lineRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   lineTotal: {
     minWidth: 64,
@@ -276,14 +268,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   totalRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 8,
-    paddingHorizontal: 16,
   },
   figure: {
     fontFamily: MONO,

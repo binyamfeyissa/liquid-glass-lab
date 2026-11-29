@@ -1,9 +1,10 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { colors, Badge, Button, Card } from "glacia-native";
+import { colors, Badge, Button } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import { useFood } from "./state";
 import type { MenuItem, Restaurant } from "./data";
 import {
@@ -14,11 +15,12 @@ import {
   RestaurantThumb,
   RestaurantVisual,
   T,
+  accentColor,
   money,
 } from "./ui";
 
-/** The mono meta line shared by cards and rows: rating · time · fee. */
-function restaurantMeta(restaurant: Restaurant): string {
+/** The mono meta text shared by cards and rows: rating · time · fee. */
+function metaText(restaurant: Restaurant): string {
   const fee =
     restaurant.deliveryFee === 0
       ? "Free delivery"
@@ -26,10 +28,25 @@ function restaurantMeta(restaurant: Restaurant): string {
   return `${restaurant.rating.toFixed(1)} · ${restaurant.eta} · ${fee}`;
 }
 
+/** Rating star + the mono meta line, as one row. */
+function RestaurantMeta({ restaurant }: { restaurant: Restaurant }) {
+  const food = useFood();
+  const accent = accentColor(food.backdrop);
+  return (
+    <View style={styles.metaLine}>
+      <HugeiconsIcon icon={StarIcon} size={13} color={accent} fill={accent} />
+      <Meta>{metaText(restaurant)}</Meta>
+    </View>
+  );
+}
+
 /**
- * Full-width restaurant card used on Home and in Profile favourites.
- * The featured variant is the Home moment: a taller visual and the
- * restaurant's name set at title size.
+ * Full-width restaurant presentation, used on Home and in Profile
+ * favourites. The featured variant is the Home moment: a tall photo, the
+ * name at title size, tagline as prose — no Card around it. The regular
+ * variant is a photo-led open row: a 96pt photo tile, the name and meta,
+ * and the favourite heart as the trailing action. Neither variant hides
+ * the photo inside a padded Card.
  */
 export function RestaurantCard({
   restaurant,
@@ -38,73 +55,96 @@ export function RestaurantCard({
   restaurant: Restaurant;
   featured?: boolean;
 }) {
-  const { darkMode } = useFood();
-  return (
-    <Card
-      isDark={darkMode}
-      padding={12}
-      onPress={() => router.push(`/templates/food/restaurant/${restaurant.id}`)}
-      accessibilityLabel={`${restaurant.name}, ${restaurant.cuisine}`}
-      style={styles.card}
-    >
-      <View>
-        <RestaurantVisual
-          restaurant={restaurant}
-          height={featured ? 168 : 120}
-          initialSize={featured ? 72 : 52}
-        />
-        <View style={styles.heartOverlay}>
-          <FavouriteButton restaurantId={restaurant.id} />
-        </View>
-      </View>
-      <View style={styles.cardBody}>
-        <T
-          variant={featured ? "title" : "heading"}
-          numberOfLines={1}
-          style={styles.flex1}
-        >
-          {restaurant.name}
-        </T>
-        <T variant="caption" muted style={styles.cardMeta}>
-          {restaurant.cuisine} · {restaurant.reviews.toLocaleString()} reviews
-        </T>
-        <Meta style={styles.cardMeta}>{restaurantMeta(restaurant)}</Meta>
-      </View>
-    </Card>
-  );
-}
+  const go = () => router.push(`/templates/food/restaurant/${restaurant.id}`);
+  const label = `${restaurant.name}, ${restaurant.cuisine}`;
 
-/** Compact horizontal restaurant row, used in Search results. */
-export function RestaurantRow({ restaurant }: { restaurant: Restaurant }) {
-  const { darkMode } = useFood();
-  return (
-    <Card
-      isDark={darkMode}
-      padding={12}
-      onPress={() => router.push(`/templates/food/restaurant/${restaurant.id}`)}
-      accessibilityLabel={`${restaurant.name}, ${restaurant.cuisine}`}
-    >
-      <View style={styles.rowBody}>
-        <RestaurantThumb restaurant={restaurant} />
-        <View style={styles.flex1}>
-          <T variant="body" numberOfLines={1}>
+  if (featured) {
+    return (
+      <Pressable
+        onPress={go}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => [pressed && styles.pressed]}
+      >
+        <View>
+          <RestaurantVisual
+            restaurant={restaurant}
+            height={200}
+            initialSize={72}
+            radius={20}
+          />
+          <View style={styles.heartOverlay}>
+            <FavouriteButton restaurantId={restaurant.id} />
+          </View>
+        </View>
+        <View style={styles.heroBody}>
+          <T variant="title" numberOfLines={1}>
             {restaurant.name}
           </T>
           <T variant="caption" muted style={styles.cardMeta}>
-            {restaurant.cuisine}
+            {restaurant.cuisine} · {restaurant.reviews.toLocaleString()} reviews
           </T>
-          <Meta style={styles.cardMeta}>{restaurantMeta(restaurant)}</Meta>
+          <RestaurantMeta restaurant={restaurant} />
+          <T variant="body" style={styles.tagline}>
+            {restaurant.tagline}
+          </T>
         </View>
-        <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[darkMode ? "dark" : "light"].muted} />
+      </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={go}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <RestaurantThumb restaurant={restaurant} size={96} />
+      <View style={styles.flex1}>
+        <T variant="heading" numberOfLines={1}>
+          {restaurant.name}
+        </T>
+        <T variant="caption" muted style={styles.cardMeta}>
+          {restaurant.cuisine}
+        </T>
+        <RestaurantMeta restaurant={restaurant} />
       </View>
-    </Card>
+      <FavouriteButton restaurantId={restaurant.id} />
+    </Pressable>
+  );
+}
+
+/** Compact photo-led restaurant row, used in Search results. */
+export function RestaurantRow({ restaurant }: { restaurant: Restaurant }) {
+  const { darkMode } = useFood();
+  return (
+    <Pressable
+      onPress={() => router.push(`/templates/food/restaurant/${restaurant.id}`)}
+      accessibilityRole="button"
+      accessibilityLabel={`${restaurant.name}, ${restaurant.cuisine}`}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <RestaurantThumb restaurant={restaurant} size={64} />
+      <View style={styles.flex1}>
+        <T variant="body" numberOfLines={1}>
+          {restaurant.name}
+        </T>
+        <T variant="caption" muted style={styles.cardMeta}>
+          {restaurant.cuisine}
+        </T>
+        <RestaurantMeta restaurant={restaurant} />
+      </View>
+      <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[darkMode ? "dark" : "light"].muted} />
+    </Pressable>
   );
 }
 
 /**
  * One dish on a menu: name, description, price, and either an Add button
  * or — once it is in the cart — a quantity stepper. The price is set in
- * mono with tabular figures, like a line on a receipt.
+ * mono with tabular figures, like a line on a receipt. The Add button
+ * wears the tomato accent, not the library's blue fill.
  */
 export function MenuItemRow({
   restaurant,
@@ -142,6 +182,7 @@ export function MenuItemRow({
             accessibilityLabel={`Add ${item.name} to cart`}
             variant="filled"
             size="sm"
+            tint={accentColor(food.backdrop)}
             onPress={() => food.addItem(restaurant.id, item)}
           >
             Add
@@ -156,26 +197,32 @@ export function MenuItemRow({
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  card: { marginBottom: 16 },
+  pressed: { opacity: 0.92 },
   heartOverlay: {
     position: "absolute",
     top: 12,
     right: 12,
   },
-  cardBody: { paddingHorizontal: 8, paddingTop: 12, paddingBottom: 4 },
+  heroBody: { paddingTop: 12, gap: 4 },
+  tagline: { marginTop: 4 },
   cardMeta: { marginTop: 4 },
-  rowBody: {
+  metaLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+  },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: 4,
+    paddingVertical: 12,
   },
   menuRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   menuTitleRow: {
     flexDirection: "row",

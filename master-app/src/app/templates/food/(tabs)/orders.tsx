@@ -1,11 +1,11 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Badge, Button, Card } from "glacia-native";
+import { Badge, Button } from "glacia-native";
 
 import { ORDER_STEPS, useFood, type Order } from "../state";
 import { restaurantById } from "../data";
-import { Meta, RestaurantThumb, Screen, SectionTitle, T, money } from "../ui";
+import { Meta, OpenList, RestaurantThumb, Screen, SectionTitle, T, accentColor, money } from "../ui";
 
 export default function OrdersScreen() {
   const food = useFood();
@@ -17,11 +17,11 @@ export default function OrdersScreen() {
       {active.length > 0 ? (
         <View>
           <SectionTitle>Live</SectionTitle>
-          <View style={styles.stack}>
+          <OpenList>
             {active.map((order) => (
               <OrderCard key={order.id} order={order} live />
             ))}
-          </View>
+          </OpenList>
         </View>
       ) : null}
 
@@ -32,11 +32,11 @@ export default function OrdersScreen() {
             No past orders yet — your delivered orders will land here
           </T>
         ) : (
-          <View style={styles.stack}>
+          <OpenList>
             {past.map((order) => (
               <OrderCard key={order.id} order={order} />
             ))}
-          </View>
+          </OpenList>
         )}
       </View>
     </Screen>
@@ -50,7 +50,7 @@ function OrderCard({ order, live = false }: { order: Order; live?: boolean }) {
   const summary = order.lines.map((l) => `${l.qty} × ${l.name}`).join(", ");
 
   return (
-    <Card isDark={food.darkMode} padding={16}>
+    <View style={styles.orderCard}>
       <View style={styles.head}>
         {restaurant ? <RestaurantThumb restaurant={restaurant} /> : null}
         <View style={styles.flex1}>
@@ -78,6 +78,7 @@ function OrderCard({ order, live = false }: { order: Order; live?: boolean }) {
             accessibilityLabel={`Track order ${order.id}`}
             variant="filled"
             size="sm"
+            tint={accentColor(food.backdrop)}
             onPress={() => router.push("/templates/food/tracking")}
           >
             Track order
@@ -88,6 +89,7 @@ function OrderCard({ order, live = false }: { order: Order; live?: boolean }) {
             accessibilityLabel={`Reorder from ${order.restaurantName}`}
             variant="filled"
             size="sm"
+            tint={accentColor(food.backdrop)}
             onPress={() => {
               food.reorder(order);
               router.push("/templates/food/cart");
@@ -97,13 +99,13 @@ function OrderCard({ order, live = false }: { order: Order; live?: boolean }) {
           </Button>
         )}
       </View>
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  stack: { gap: 12 },
+  orderCard: { paddingVertical: 12 },
   head: {
     flexDirection: "row",
     alignItems: "center",
