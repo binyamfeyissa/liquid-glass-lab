@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card, Chip } from "glacia-native";
+import { colors, Button, Chip, Separator } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 
 import { ARTICLES, TICKER, TOPICS, type Topic } from "../data";
 import { useSignal } from "../state";
@@ -9,8 +11,7 @@ import {
   CoverArt,
   Figure,
   Headline,
-  ListCard,
-  RowSeparator,
+  RuledList,
   StoryRow,
   T,
   accentFor,
@@ -45,13 +46,16 @@ export default function TopScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Masthead */}
+      {/* Masthead — dateline over the nameplate, a red rule under it */}
       <Figure variant="caption" muted>
         {todayLabel()}
       </Figure>
       <Headline variant="title" style={styles.masthead}>
         The Signal
       </Headline>
+      <View
+        style={[styles.rule, { backgroundColor: accentFor(darkMode) }]}
+      />
 
       <View style={styles.actionRow}>
         <View style={styles.actionGrow}>
@@ -59,6 +63,7 @@ export default function TopScreen() {
             isDark={darkMode}
             accessibilityLabel="Open the morning briefing"
             variant="filled"
+            tint={accentFor(darkMode)}
             onPress={() => router.push("/templates/news/briefing")}
           >
             Morning briefing
@@ -69,6 +74,7 @@ export default function TopScreen() {
             isDark={darkMode}
             accessibilityLabel="Search stories"
             variant="glass"
+            icon={<HugeiconsIcon icon={Search01Icon} size={18} color={darkMode ? colors.dark.foreground : colors.light.foreground} />}
             onPress={() => router.push("/templates/news/search")}
           >
             Search
@@ -76,7 +82,7 @@ export default function TopScreen() {
         </View>
       </View>
 
-      {/* Live ticker */}
+      {/* Live ticker — one red dot, headlines in a quiet horizontal run */}
       <View style={styles.tickerWrap}>
         <View style={styles.liveMark}>
           <View
@@ -109,36 +115,37 @@ export default function TopScreen() {
           ))}
         </ScrollView>
       </View>
+      <Separator isDark={darkMode} inset={0} />
 
-      {/* Lead story */}
+      {/* Lead story — the photograph bleeds edge to edge, the headline
+          sits below it in large serif. No card around the story. */}
       <Pressable
         onPress={() => router.push(`/templates/news/article/${lead.id}`)}
         accessibilityRole="button"
         accessibilityLabel={lead.headline}
+        style={({ pressed }) => [pressed && { opacity: 0.7 }]}
       >
-        <Card isDark={darkMode} padding={0} style={styles.leadCard}>
-          <CoverArt article={lead} height={176} large image={lead.image} />
-          <View style={styles.leadBody}>
-            <View style={styles.leadKicker}>
-              <T variant="caption" style={{ color: accentFor(darkMode) }}>
-                Top story
-              </T>
-              <T variant="caption" muted>
-                {lead.topic}
-              </T>
-            </View>
-            <Headline variant="heading" style={styles.leadHeadline}>
-              {lead.headline}
-            </Headline>
-            <T variant="body" muted>
-              {lead.dek}
+        <CoverArt article={lead} height={220} large bleed image={lead.image} />
+        <View style={styles.leadBody}>
+          <View style={styles.leadKicker}>
+            <T variant="caption" style={{ color: accentFor(darkMode) }}>
+              Top story
             </T>
-            <Figure variant="caption" muted style={styles.leadMeta}>
-              {lead.source} · {lead.author} · {lead.timeLabel} ·{" "}
-              {lead.readMinutes} min read
-            </Figure>
+            <T variant="caption" muted>
+              {lead.topic}
+            </T>
           </View>
-        </Card>
+          <Headline variant="heading" style={styles.leadHeadline}>
+            {lead.headline}
+          </Headline>
+          <T variant="body" muted>
+            {lead.dek}
+          </T>
+          <Figure variant="caption" muted style={styles.leadMeta}>
+            {lead.source} · {lead.author} · {lead.timeLabel} ·{" "}
+            {lead.readMinutes} min read
+          </Figure>
+        </View>
       </Pressable>
 
       {/* Topic filter */}
@@ -164,23 +171,21 @@ export default function TopScreen() {
         ))}
       </ScrollView>
 
-      {/* Feed */}
-      <ListCard>
-        {feed.length === 0 ? (
-          <View style={styles.empty}>
-            <T variant="body" muted>
-              No stories in this topic yet today.
-            </T>
-          </View>
-        ) : (
-          feed.map((article, i) => (
-            <React.Fragment key={article.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <StoryRow article={article} />
-            </React.Fragment>
-          ))
-        )}
-      </ListCard>
+      {/* Feed — a ruled column; the first story gets the wide-photo
+          feature treatment so the column has a rhythm. */}
+      {feed.length === 0 ? (
+        <View style={styles.empty}>
+          <T variant="body" muted>
+            No stories in this topic yet today.
+          </T>
+        </View>
+      ) : (
+        <RuledList>
+          {feed.map((article, i) => (
+            <StoryRow key={article.id} article={article} feature={i === 0} />
+          ))}
+        </RuledList>
+      )}
 
       <T variant="caption" muted style={styles.foot}>
         The Signal — every story is a fictional fixture written for this
@@ -198,7 +203,9 @@ const styles = StyleSheet.create({
     paddingBottom: 128,
     gap: 20,
   },
-  masthead: { marginTop: 4 },
+  masthead: { marginTop: 4, fontSize: 34, lineHeight: 40 },
+  /** The nameplate's red rule: 48pt long, 2pt high. */
+  rule: { width: 48, height: 2, borderRadius: 1, marginTop: -8 },
   actionRow: { flexDirection: "row", gap: 12 },
   actionGrow: { flex: 1 },
   tickerWrap: {
@@ -210,10 +217,9 @@ const styles = StyleSheet.create({
   liveDot: { width: 6, height: 6, borderRadius: 3 },
   tickerContent: { gap: 16, paddingRight: 8, alignItems: "center" },
   tickerItem: { maxWidth: 260 },
-  leadCard: { overflow: "hidden" },
-  leadBody: { padding: 20, gap: 8 },
+  leadBody: { paddingTop: 16, gap: 8 },
   leadKicker: { flexDirection: "row", gap: 8 },
-  leadHeadline: { lineHeight: 30 },
+  leadHeadline: { fontSize: 26, lineHeight: 32 },
   leadMeta: { marginTop: 4 },
   chipRow: { gap: 8, paddingRight: 8 },
   empty: { padding: 20, alignItems: "center" },

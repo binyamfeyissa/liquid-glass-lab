@@ -6,10 +6,11 @@ import {
   Button, IconButton
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import Bookmark01Icon from "@hugeicons/core-free-icons/Bookmark01Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import { ARTICLES } from "../data";
 import { useSignal } from "../state";
-import { ListCard, RowSeparator, Screen, StoryRow, T } from "../ui";
+import { EmptyState, RuledList, Screen, StoryRow, accentFor } from "../ui";
 
 export default function BookmarksScreen() {
   const { darkMode, bookmarkIds, toggleBookmark } = useSignal();
@@ -27,60 +28,47 @@ export default function BookmarksScreen() {
       }
     >
       {saved.length === 0 ? (
-        <View style={styles.empty}>
-          <T variant="heading" style={styles.emptyTitle}>
-            No bookmarks yet
-          </T>
-          <T variant="body" muted style={styles.emptyText}>
-            Open any story and tap the bookmark icon to keep it here — for
-            the train, the queue, or Sunday morning
-          </T>
+        <EmptyState
+          icon={Bookmark01Icon}
+          title="No bookmarks yet"
+          text="Open any story and tap Save to keep it here — for the train, the queue, or Sunday morning"
+        >
           <Button
             isDark={darkMode}
             accessibilityLabel="Browse top stories"
             variant="filled"
+            tint={accentFor(darkMode)}
             onPress={() => router.replace("/templates/news/(tabs)")}
           >
             Browse top stories
           </Button>
-        </View>
+        </EmptyState>
       ) : (
-        <ListCard>
-          {saved.map((article, i) => (
-            <React.Fragment key={article.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <View style={styles.rowWithRemove}>
-                <View style={styles.rowGrow}>
-                  <StoryRow article={article} />
-                </View>
-                <IconButton
-                  accessibilityLabel={`Remove bookmark for ${article.headline}`}
-                  isDark={darkMode}
-                  onPress={() => toggleBookmark(article.id)}
-                  icon={<HugeiconsIcon icon={Cancel01Icon} size={18} color={darkMode ? colors.dark.foreground : colors.light.foreground} />}
-                />
+        <RuledList>
+          {saved.map((article) => (
+            <View key={article.id} style={styles.rowWithRemove}>
+              <View style={styles.rowGrow}>
+                <StoryRow article={article} />
               </View>
-            </React.Fragment>
+              <IconButton
+                accessibilityLabel={`Remove bookmark for ${article.headline}`}
+                isDark={darkMode}
+                onPress={() => toggleBookmark(article.id)}
+                icon={<HugeiconsIcon icon={Cancel01Icon} size={18} color={darkMode ? colors.dark.foreground : colors.light.foreground} />}
+              />
+            </View>
           ))}
-        </ListCard>
+        </RuledList>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: {
-    alignItems: "center",
-    paddingVertical: 36,
-    paddingHorizontal: 12,
-    gap: 12,
-  },
-  emptyTitle: { textAlign: "center" },
-  emptyText: { textAlign: "center", marginBottom: 8 },
   rowWithRemove: {
     flexDirection: "row",
     alignItems: "center",
-    paddingRight: 8,
+    paddingRight: 4,
   },
   rowGrow: { flex: 1 },
 });

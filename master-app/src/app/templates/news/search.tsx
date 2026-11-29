@@ -7,12 +7,13 @@ import {
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import { ARTICLES, TOPICS } from "./data";
 import { useSignal } from "./state";
 import {
+  EmptyState,
   Headline,
-  ListCard,
-  RowSeparator,
+  RuledList,
   SectionTitle,
   StoryRow,
   T,
@@ -66,6 +67,7 @@ export default function SearchScreen() {
         autoCapitalize="none"
         autoCorrect={false}
         isDark={darkMode}
+        prefix={<HugeiconsIcon icon={Search01Icon} size={18} color={darkMode ? colors.dark.muted : colors.light.muted} />}
       />
 
       {query.trim().length < 2 ? (
@@ -87,28 +89,21 @@ export default function SearchScreen() {
           </T>
         </View>
       ) : results.length === 0 ? (
-        <View style={styles.empty}>
-          <T variant="heading" style={styles.center}>
-            No matches
-          </T>
-          <T variant="body" muted style={styles.center}>
-            Nothing in today's edition matches “{query.trim()}”. Try a
-            shorter word, or browse a topic above
-          </T>
-        </View>
+        <EmptyState
+          icon={Search01Icon}
+          title="No matches"
+          text={`Nothing in today's edition matches “${query.trim()}”. Try a shorter word, or browse a topic above`}
+        />
       ) : (
         <View>
           <SectionTitle>
             {results.length} {results.length === 1 ? "result" : "results"}
           </SectionTitle>
-          <ListCard>
-            {results.map((article, i) => (
-              <React.Fragment key={article.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <StoryRow article={article} />
-              </React.Fragment>
+          <RuledList>
+            {results.map((article) => (
+              <StoryRow key={article.id} article={article} />
             ))}
-          </ListCard>
+          </RuledList>
         </View>
       )}
     </ScrollView>
@@ -126,6 +121,4 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   hint: { marginTop: 16 },
-  empty: { paddingVertical: 28, gap: 8 },
-  center: { textAlign: "center" },
 });

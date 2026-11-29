@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Chip, Select, Switch } from "glacia-native";
+import { Avatar, Chip, Select, Separator, Switch } from "glacia-native";
 
 import { TOPICS, USER_IMAGE } from "../data";
 import { FONT_STEPS, useSignal } from "../state";
@@ -32,6 +32,7 @@ export default function ProfileScreen() {
           </T>
         </View>
       </View>
+      <Separator isDark={signal.darkMode} inset={0} />
 
       {/* Reading stats — computed live from the store, as one statement */}
       <View>

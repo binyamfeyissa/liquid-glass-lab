@@ -1,10 +1,18 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { Chip } from "glacia-native";
+import SparklesIcon from "@hugeicons/core-free-icons/SparklesIcon";
 
 import { ARTICLES, TOPICS } from "../data";
 import { useSignal } from "../state";
-import { ListCard, RowSeparator, Screen, SectionTitle, StoryRow, T } from "../ui";
+import {
+  EmptyState,
+  RuledList,
+  Screen,
+  SectionTitle,
+  StoryRow,
+  T,
+} from "../ui";
 
 export default function ForYouScreen() {
   const { darkMode, followedTopics, toggleTopic } = useSignal();
@@ -41,27 +49,21 @@ export default function ForYouScreen() {
       <View>
         <SectionTitle>Your feed</SectionTitle>
         {feed.length === 0 ? (
-          <View style={styles.empty}>
-            <T variant="heading" style={styles.emptyTitle}>
-              Nothing here yet
-            </T>
-            <T variant="body" muted style={styles.emptyText}>
-              Follow at least one topic above and its latest stories will
-              collect here, labelled with the reason they were picked
-            </T>
-          </View>
+          <EmptyState
+            icon={SparklesIcon}
+            title="Nothing here yet"
+            text="Follow at least one topic above and its latest stories will collect here, labelled with the reason they were picked"
+          />
         ) : (
-          <ListCard>
-            {feed.map((article, i) => (
-              <React.Fragment key={article.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <StoryRow
-                  article={article}
-                  reason={`Because you follow ${article.topic}`}
-                />
-              </React.Fragment>
+          <RuledList>
+            {feed.map((article) => (
+              <StoryRow
+                key={article.id}
+                article={article}
+                reason={`Because you follow ${article.topic}`}
+              />
             ))}
-          </ListCard>
+          </RuledList>
         )}
       </View>
     </Screen>
@@ -75,7 +77,4 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   chipNote: { marginTop: 12, marginLeft: 4 },
-  empty: { paddingVertical: 24, paddingHorizontal: 8, gap: 6 },
-  emptyTitle: { textAlign: "center" },
-  emptyText: { textAlign: "center" },
 });
