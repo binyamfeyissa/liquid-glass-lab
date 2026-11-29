@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import {
   colors,
@@ -8,7 +8,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { ME_ID, useSocial } from "../state";
-import { PostCard, SectionTitle, T, pressedFill } from "../ui";
+import { PostCard, SectionTitle, T, hairlineColor, pressedFill } from "../ui";
 
 export default function ExploreScreen() {
   const social = useSocial();
@@ -89,30 +89,53 @@ export default function ExploreScreen() {
         <View>
           <SectionTitle>People</SectionTitle>
           <View style={styles.people}>
-            {people.map((user) => (
-              <Pressable
-                key={user.id}
-                onPress={() => router.push(`/templates/social/user/${user.id}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`${user.name}'s profile`}
-                style={({ pressed }) => [
-                  styles.person,
-                  pressed && { backgroundColor: pressedFill(social.backdrop) },
-                ]}
-              >
-                <Avatar name={user.name} source={user.image} size="md" isDark={social.darkMode} />
-                <View style={styles.flex1}>
-                  <T variant="body">{user.name}</T>
-                  <T variant="caption" muted numberOfLines={1}>
-                    {user.handle} · {user.bio}
-                  </T>
-                </View>
-                <HugeiconsIcon icon={ChevronRightIcon} size={18} color={social.darkMode ? colors.dark.muted : colors.light.muted} />
-              </Pressable>
+            {people.map((user, i) => (
+              <React.Fragment key={user.id}>
+                {i > 0 ? <View style={[styles.rule, { backgroundColor: hairlineColor(social.backdrop) }]} /> : null}
+                <Pressable
+                  onPress={() => router.push(`/templates/social/user/${user.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${user.name}'s profile`}
+                  style={({ pressed }) => [
+                    styles.person,
+                    pressed && { backgroundColor: pressedFill(social.backdrop) },
+                  ]}
+                >
+                  <Avatar name={user.name} source={user.image} size="md" isDark={social.darkMode} />
+                  <View style={styles.flex1}>
+                    <T variant="body">{user.name}</T>
+                    <T variant="caption" muted numberOfLines={1}>
+                      {user.handle} · {user.bio}
+                    </T>
+                  </View>
+                  <HugeiconsIcon icon={ChevronRightIcon} size={18} color={social.darkMode ? colors.dark.muted : colors.light.muted} />
+                </Pressable>
+              </React.Fragment>
             ))}
           </View>
         </View>
       ) : null}
+
+      {!q && !tag && (
+        <View>
+          <SectionTitle>Photos</SectionTitle>
+          <View style={styles.photoGrid}>
+            {social.posts
+              .filter((p) => p.image)
+              .map((post) => (
+                <Pressable
+                  key={post.id}
+                  onPress={() => router.push(`/templates/social/post/${post.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open post by ${social.userById(post.authorId).name}`}
+                  style={styles.photoTile}
+                >
+                  <Image source={post.image!} style={styles.photoImage} resizeMode="cover" />
+                </Pressable>
+              ))}
+          </View>
+        </View>
+      )}
 
       <View>
         <SectionTitle>
@@ -144,15 +167,25 @@ const styles = StyleSheet.create({
   },
   flex1: { flex: 1 },
   chips: { gap: 8, paddingRight: 8 },
-  people: { gap: 4 },
+  rule: { height: 1, marginLeft: 56 },
+  people: { gap: 0 },
   person: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 8,
+    paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 12,
   },
-  posts: { gap: 16 },
+  photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  photoTile: {
+    width: "48%",
+    flexGrow: 1,
+    aspectRatio: 1,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  photoImage: { width: "100%", height: "100%" },
+  posts: { gap: 28 },
   empty: { paddingHorizontal: 8 },
 });

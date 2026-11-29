@@ -14,13 +14,12 @@ import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
 import { useSocial, type Comment } from "../state";
 import {
   Figure,
-  ListCard,
   PostCard,
-  RowSeparator,
   SectionTitle,
   T,
   accentColor,
   compact,
+  hairlineColor,
 } from "../ui";
 
 function CommentRow({ comment }: { comment: Comment }) {
@@ -111,14 +110,14 @@ export default function PostDetailScreen() {
             No comments yet
           </T>
         ) : (
-          <ListCard>
+          <View>
             {comments.map((comment, i) => (
               <React.Fragment key={comment.id}>
-                {i > 0 ? <RowSeparator /> : null}
+                {i > 0 ? <View style={[styles.rule, { backgroundColor: hairlineColor(social.backdrop) }]} /> : null}
                 <CommentRow comment={comment} />
               </React.Fragment>
             ))}
-          </ListCard>
+          </View>
         )}
       </View>
 
@@ -136,6 +135,7 @@ export default function PostDetailScreen() {
           isDark={social.darkMode}
           accessibilityLabel="Post comment"
           variant="filled"
+          tint={accentColor(social.backdrop)}
           disabled={!draft.trim()}
           onPress={submit}
         >
@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
+  rule: { height: 1 },
   commentHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   commentText: { marginTop: 4, lineHeight: 21 },
   commentLike: {

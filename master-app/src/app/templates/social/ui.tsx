@@ -13,7 +13,6 @@ import type { ImageSourcePropType } from "react-native";
 import { router } from "expo-router";
 import {
   Avatar,
-  Badge,
   Card,
   colors,
   IconButton,
@@ -342,10 +341,12 @@ export function NavRow({
 }
 
 /* ------------------------------------------------------------------ */
-/*  MediaTile — composed media: one flat tonal plate + a big word.     */
-/*  Orbit has no photos; the plate and the word are the media.         */
-/*  (Exported as GradientTile's replacement under its old name so      */
-/*  the screens' imports stand.)                                       */
+/*  MediaTile — composed media. When a post carries a photo, the       */
+/*  photo IS the media: full-bleed, no word overlaid, no scrim.       */
+/*  The flat tonal plate + word is only the fallback for posts        */
+/*  with no photo (gradient-only posts, story segments without an     */
+/*  image). (Exported as GradientTile's replacement under its old     */
+/*  name so the screens' imports stand.)                              */
 /* ------------------------------------------------------------------ */
 
 export function GradientTile({
@@ -380,25 +381,28 @@ export function GradientTile({
           style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
           resizeMode="cover"
         />
-      ) : null}
-      {image ? (
-        <View
-          style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.30)" }]}
-        />
-      ) : null}
-      <View style={styles.tileLabelWrap}>
-        <T
-          variant="title"
-          style={{
-            color: image ? "#ffffff" : plateInk(backdrop),
-            ...(fontSize ? { fontSize, lineHeight: fontSize * 1.12 } : null),
-          }}
-        >
-          {label}
-        </T>
-      </View>
+      ) : (
+        <View style={styles.tileLabelWrap}>
+          <T
+            variant="title"
+            style={{
+              color: plateInk(backdrop),
+              ...(fontSize ? { fontSize, lineHeight: fontSize * 1.12 } : null),
+            }}
+          >
+            {label}
+          </T>
+        </View>
+      )}
     </View>
   );
+}
+
+/** Hairline rule colour, per mode — the one divider in the app. */
+export function hairlineColor(mode: BackdropMode): string {
+  if (mode === "light") return "rgba(31,27,22,0.12)";
+  if (mode === "image") return "rgba(255,255,255,0.16)";
+  return "rgba(255,255,255,0.12)";
 }
 
 /* ------------------------------------------------------------------ */
@@ -427,7 +431,7 @@ export function StoryRing({
           width: size + 8,
           height: size + 8,
           borderRadius: (size + 8) / 2,
-          borderWidth: 3,
+          borderWidth: 2,
           borderColor: plateColor(user.gradient, backdrop),
           alignItems: "center",
           justifyContent: "center",
@@ -444,7 +448,10 @@ export function StoryRing({
 
 /* ------------------------------------------------------------------ */
 /*  PostCard — the one post rendering used by Feed, Explore,           */
-/*  Profile and User profile. Like toggles live; comments navigate.    */
+/*  Profile and User profile. A post is an open editorial entry,       */
+/*  not a card: author row, body type, then the photo full-bleed       */
+/*  to the screen edges, then quiet engagement controls, then a        */
+/*  hairline. Like toggles live; comments navigate.                    */
 /* ------------------------------------------------------------------ */
 
 export function PostCard({ post, preview = false }: { post: Post; preview?: boolean }) {
@@ -459,7 +466,7 @@ export function PostCard({ post, preview = false }: { post: Post; preview?: bool
   };
 
   return (
-    <Card isDark={social.darkMode} padding={16}>
+    <View>
       <View style={styles.postHead}>
         <Pressable
           onPress={openAuthor}
@@ -468,7 +475,7 @@ export function PostCard({ post, preview = false }: { post: Post; preview?: bool
         >
           <Avatar name={author.name} source={author.image} size="md" isDark={social.darkMode} />
         </Pressable>
-        <View style={styles.flex1}>
+        <Pressable onPress={openAuthor} style={styles.flex1} accessibilityRole="button" accessibilityLabel={`${author.name}'s profile`}>
           <T variant="body">{author.name}</T>
           <View style={styles.postMeta}>
             <T variant="caption" muted>
@@ -478,9 +485,9 @@ export function PostCard({ post, preview = false }: { post: Post; preview?: bool
               {post.timeLabel}
             </Figure>
           </View>
-        </View>
+        </Pressable>
         {post.tag ? (
-          <Badge tone="muted" isDark={social.darkMode}>{`#${post.tag}`}</Badge>
+          <T variant="caption" muted>{`#${post.tag}`}</T>
         ) : null}
       </View>
 
@@ -493,12 +500,12 @@ export function PostCard({ post, preview = false }: { post: Post; preview?: bool
           {post.text}
         </T>
         {post.gradient !== null ? (
-          <View style={styles.postMedia}>
+          <View style={post.image ? styles.postMediaBleed : styles.postMedia}>
             <GradientTile
               gradient={post.gradient}
               label={post.mediaLabel ?? "Orbit"}
-              height={168}
-              radius={8}
+              height={post.image ? 260 : 168}
+              radius={post.image ? 0 : 16}
               image={post.image}
             />
           </View>
@@ -554,7 +561,8 @@ export function PostCard({ post, preview = false }: { post: Post; preview?: bool
           </View>
         ) : null}
       </View>
-    </Card>
+      <View style={[styles.postRule, { backgroundColor: hairlineColor(social.backdrop) }]} />
+    </View>
   );
 }
 
@@ -596,13 +604,16 @@ const styles = StyleSheet.create({
   storyName: { maxWidth: 72, textAlign: "center" },
   postHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   postMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-  postText: { marginTop: 12, lineHeight: 22 },
+  postText: { marginTop: 12, fontSize: 17, lineHeight: 26 },
   postMedia: { marginTop: 12 },
+  postMediaBleed: { marginTop: 12, marginHorizontal: -24 },
   postActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 24,
-    marginTop: 16,
+    marginTop: 12,
+    marginBottom: 12,
   },
+  postRule: { height: 1, marginTop: 4 },
   actionButton: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

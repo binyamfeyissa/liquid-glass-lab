@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Avatar, Button } from "glacia-native";
 
 import { useSocial } from "../state";
-import { Figure, GradientTile, PostCard, SectionTitle, T, compact } from "../ui";
+import { Figure, GradientTile, PostCard, SectionTitle, T, accentColor, compact } from "../ui";
 
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,7 +41,9 @@ export default function UserProfileScreen() {
       <GradientTile gradient={user.gradient} label={user.name} height={110} radius={20} fontSize={26} image={user.image} />
 
       <View style={styles.header}>
-        <Avatar name={user.name} source={user.image} size="lg" isDark={social.darkMode} />
+        <View style={styles.avatarOverlap}>
+          <Avatar name={user.name} source={user.image} size="lg" isDark={social.darkMode} />
+        </View>
         <View style={styles.flex1}>
           <T variant="heading">{user.name}</T>
           <T variant="body" muted>
@@ -79,6 +81,7 @@ export default function UserProfileScreen() {
           isDark={social.darkMode}
           accessibilityLabel={following ? `Unfollow ${user.name}` : `Follow ${user.name}`}
           variant={following ? "glass" : "filled"}
+          tint={following ? undefined : accentColor(social.backdrop)}
           onPress={() => social.toggleFollow(user.id)}
           style={styles.action}
         >
@@ -133,6 +136,7 @@ const styles = StyleSheet.create({
   },
   missingText: { textAlign: "center" },
   header: { flexDirection: "row", alignItems: "center", gap: 16 },
+  avatarOverlap: { marginTop: -48 },
   bio: { lineHeight: 22 },
   counts: { flexDirection: "row", gap: 12 },
   count: { flex: 1, alignItems: "center", gap: 4 },

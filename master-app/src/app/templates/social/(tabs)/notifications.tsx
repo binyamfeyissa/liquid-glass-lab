@@ -13,11 +13,10 @@ import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
 import { useSocial, type BackdropMode, type NotificationKind } from "../state";
 import {
   Figure,
-  ListCard,
-  RowSeparator,
   Screen,
   T,
   accentColor,
+  hairlineColor,
   raisedFill,
 } from "../ui";
 
@@ -68,13 +67,13 @@ export default function NotificationsScreen() {
         </Button>
       ) : null}
 
-      <ListCard>
+      <View>
         {social.notifications.map((n, i) => {
-          const actor = social.userById(n.actorId);
-          return (
-            <React.Fragment key={n.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <View style={styles.row}>
+        const actor = social.userById(n.actorId);
+        return (
+          <React.Fragment key={n.id}>
+            {i > 0 ? <View style={[styles.rule, { backgroundColor: hairlineColor(social.backdrop) }]} /> : null}
+            <View style={styles.row}>
                 <View style={styles.avatarWrap}>
                   <Avatar name={actor.name} source={actor.image} size="md" isDark={social.darkMode} />
                   <View
@@ -111,7 +110,7 @@ export default function NotificationsScreen() {
             </React.Fragment>
           );
         })}
-      </ListCard>
+      </View>
 
       <Button
         isDark={social.darkMode}
@@ -132,8 +131,8 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
+  rule: { height: 1 },
   avatarWrap: { position: "relative" },
   kindBadge: {
     position: "absolute",

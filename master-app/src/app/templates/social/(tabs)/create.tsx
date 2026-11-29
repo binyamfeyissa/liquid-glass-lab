@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { Avatar, Badge, Button, Chip, Field, Textarea } from "glacia-native";
 
 import { GRADIENT_NAMES, useSocial } from "../state";
-import { Figure, GradientTile, SectionTitle, T, dangerColor } from "../ui";
+import { Figure, GradientTile, SectionTitle, T, accentColor, dangerColor } from "../ui";
 
 const MAX_CHARS = 500;
 
@@ -46,6 +46,7 @@ export default function CreateScreen() {
               isDark={social.darkMode}
               accessibilityLabel="View feed"
               variant="filled"
+              tint={accentColor(social.backdrop)}
               onPress={() => {
                 setPosted(false);
                 router.push("/templates/social/(tabs)/index");
@@ -140,6 +141,7 @@ export default function CreateScreen() {
             isDark={social.darkMode}
             accessibilityLabel="Publish post"
             variant="filled"
+            tint={accentColor(social.backdrop)}
             disabled={!canPost}
             onPress={publish}
           >

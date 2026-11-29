@@ -8,7 +8,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import Mail01Icon from "@hugeicons/core-free-icons/Mail01Icon";
 import { useSocial } from "../state";
-import { Figure, PostCard, StoryRing, T, accentColor } from "../ui";
+import { Figure, PostCard, StoryRing, T, accentColor, hairlineColor } from "../ui";
 
 export default function FeedScreen() {
   const social = useSocial();
@@ -65,6 +65,7 @@ export default function FeedScreen() {
           <StoryRing key={story.userId} userId={story.userId} />
         ))}
       </ScrollView>
+      <View style={[styles.rule, { backgroundColor: hairlineColor(social.backdrop) }]} />
 
       {/* Posts */}
       <View style={styles.posts}>
@@ -104,8 +105,9 @@ const styles = StyleSheet.create({
   },
   msgBadgeCount: { color: "#ffffff", fontSize: 11, lineHeight: 14 },
   stories: { gap: 8, paddingRight: 8 },
+  rule: { height: 1 },
   storyItem: { alignItems: "center", gap: 8, width: 76, paddingTop: 4 },
   storyName: { maxWidth: 72, textAlign: "center" },
-  posts: { gap: 16 },
+  posts: { gap: 28 },
   foot: { textAlign: "center", paddingHorizontal: 12 },
 });
