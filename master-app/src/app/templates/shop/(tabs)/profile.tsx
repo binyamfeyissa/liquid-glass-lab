@@ -2,20 +2,24 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Avatar, Button, Field, Input, Switch } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
 
 import { useShop } from "../state";
 import {
   BackdropControl,
-  ListCard,
+  EmptyState,
   NavRow,
+  OpenList,
   Price,
   ProductVisual,
-  RowSeparator,
   Screen,
   SectionTitle,
   SettingRow,
   T,
+  accentColor,
 } from "../ui";
+import { colors as libColors } from "glacia-native";
 
 export default function ProfileScreen() {
   const shop = useShop();
@@ -30,6 +34,8 @@ export default function ProfileScreen() {
   const favouriteProducts = shop.favourites
     .map((id) => shop.products.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => !!p);
+
+  const muted = shop.darkMode ? libColors.dark.muted : libColors.light.muted;
 
   const saveAddress = () => {
     const next: Record<string, string> = {};
@@ -66,96 +72,88 @@ export default function ProfileScreen() {
       </View>
 
       {/* Shortcuts */}
-      <ListCard>
+      <OpenList>
         <NavRow
           title="Your orders"
           description="Track, return, buy again"
           detail={`${shop.orders.length}`}
           onPress={() => router.push("/templates/shop/(tabs)/orders")}
         />
-        <RowSeparator />
         <NavRow
           title="Your cart"
           description="Review items before checkout"
           detail={shop.cartCount > 0 ? `${shop.cartCount} items` : "Empty"}
           onPress={() => router.push("/templates/shop/cart")}
         />
-      </ListCard>
+      </OpenList>
 
       {/* Favourites */}
       <View>
         <SectionTitle>Favourites · {favouriteProducts.length}</SectionTitle>
         {favouriteProducts.length === 0 ? (
-          <ListCard>
-            <View style={styles.empty}>
-              <T variant="body" muted>
-                Nothing saved yet. Tap the heart on any product and it will live
-                here.
-              </T>
-              <Button
-                isDark={shop.darkMode}
-                accessibilityLabel="Browse products"
-                variant="filled"
-                onPress={() => router.push("/templates/shop/(tabs)/shop")}
-              >
-                Browse products
-              </Button>
-            </View>
-          </ListCard>
+          <EmptyState
+            icon={<HugeiconsIcon icon={FavouriteIcon} size={28} color={muted} />}
+            title="Nothing saved yet"
+            body="Tap the heart on any product and it will live here."
+          >
+            <Button
+              isDark={shop.darkMode}
+              accessibilityLabel="Browse products"
+              variant="filled"
+              tint={accentColor(shop.backdrop)}
+              onPress={() => router.push("/templates/shop/(tabs)/shop")}
+            >
+              Browse products
+            </Button>
+          </EmptyState>
         ) : (
-          <ListCard>
-            {favouriteProducts.map((product, i) => (
-              <React.Fragment key={product.id}>
-                {i > 0 ? <RowSeparator /> : null}
-                <View style={styles.favRow}>
-                  <Pressable
-                    onPress={() => router.push(`/templates/shop/product/${product.id}`)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${product.name}, view details`}
-                    style={styles.favMain}
-                  >
-                    <View style={styles.thumb}>
-                      <ProductVisual product={product} height={52} radius={10} />
-                    </View>
-                    <View style={styles.flex}>
-                      <T variant="body" numberOfLines={1}>
-                        {product.name}
-                      </T>
-                      <Price product={product} />
-                    </View>
-                  </Pressable>
-                  <Button
-                    isDark={shop.darkMode}
-                    accessibilityLabel={`Remove ${product.name} from favourites`}
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => shop.toggleFavourite(product.id)}
-                  >
-                    Remove
-                  </Button>
-                </View>
-              </React.Fragment>
+          <OpenList>
+            {favouriteProducts.map((product) => (
+              <View key={product.id} style={styles.favRow}>
+                <Pressable
+                  onPress={() => router.push(`/templates/shop/product/${product.id}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${product.name}, view details`}
+                  style={styles.favMain}
+                >
+                  <View style={styles.thumb}>
+                    <ProductVisual product={product} height={56} radius={10} />
+                  </View>
+                  <View style={styles.flex}>
+                    <T variant="body" numberOfLines={1}>
+                      {product.name}
+                    </T>
+                    <Price product={product} />
+                  </View>
+                </Pressable>
+                <Button
+                  isDark={shop.darkMode}
+                  accessibilityLabel={`Remove ${product.name} from favourites`}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => shop.toggleFavourite(product.id)}
+                >
+                  Remove
+                </Button>
+              </View>
             ))}
-          </ListCard>
+          </OpenList>
         )}
       </View>
 
       {/* Addresses */}
       <View>
         <SectionTitle>Addresses</SectionTitle>
-        <ListCard>
-          {shop.addresses.map((address, i) => (
-            <React.Fragment key={address.id}>
-              {i > 0 ? <RowSeparator /> : null}
-              <View style={styles.addressRow}>
-                <T variant="body">{address.label}</T>
-                <T variant="caption" muted>
-                  {address.street}, {address.city} {address.postcode}
-                </T>
-              </View>
-            </React.Fragment>
+        <OpenList>
+          {shop.addresses.map((address) => (
+            <View key={address.id} style={styles.addressRow}>
+              <T variant="body">{address.label}</T>
+              <T variant="caption" muted>
+                {address.street}, {address.city} {address.postcode}
+              </T>
+            </View>
           ))}
-        </ListCard>
+        </OpenList>
         {showForm ? (
           <View style={styles.form}>
             <Field label="Label" error={errors.label} isDark={shop.darkMode}>
@@ -216,7 +214,7 @@ export default function ProfileScreen() {
               >
                 Cancel
               </Button>
-              <Button isDark={shop.darkMode} accessibilityLabel="Save address" variant="filled" onPress={saveAddress}>
+              <Button isDark={shop.darkMode} accessibilityLabel="Save address" variant="filled" tint={accentColor(shop.backdrop)} onPress={saveAddress}>
                 Save address
               </Button>
             </View>
@@ -236,20 +234,18 @@ export default function ProfileScreen() {
       {/* Background — the three backgrounds */}
       <View>
         <SectionTitle>Background</SectionTitle>
-        <ListCard>
-          <View style={styles.backdropBody}>
-            <BackdropControl />
-            <T variant="caption" muted style={styles.backdropNote}>
-              Dark gray, broken white, or the palm photo — the glass sits over all three
-            </T>
-          </View>
-        </ListCard>
+        <View style={styles.backdropBody}>
+          <BackdropControl />
+          <T variant="caption" muted style={styles.backdropNote}>
+            Dark gray, broken white, or the palm photo — the glass sits over all three
+          </T>
+        </View>
       </View>
 
       {/* App settings */}
       <View>
         <SectionTitle>App</SectionTitle>
-        <ListCard>
+        <OpenList>
           <SettingRow
             title="Order updates"
             description="Shipping and delivery notifications"
@@ -261,7 +257,6 @@ export default function ProfileScreen() {
               isDark={shop.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Offers & new pieces"
             description="Sale alerts and new-collection drops"
@@ -273,7 +268,7 @@ export default function ProfileScreen() {
               isDark={shop.darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </OpenList>
       </View>
 
       <T variant="caption" muted style={styles.foot}>
@@ -291,13 +286,11 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1, gap: 2 },
   flex: { flex: 1 },
-  empty: { padding: 16, gap: 10, alignItems: "flex-start" },
   favRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   favMain: {
     flex: 1,
@@ -305,21 +298,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  thumb: { width: 68 },
+  thumb: { width: 72 },
   addressRow: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 10,
     gap: 4,
   },
-  form: { gap: 12, marginTop: 12 },
+  form: { gap: 12, marginTop: 16 },
   formRow: { flexDirection: "row", gap: 12 },
   formButtons: {
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: 8,
   },
-  backdropBody: { paddingVertical: 12, paddingHorizontal: 16, gap: 8 },
+  backdropBody: { gap: 8 },
   backdropNote: { marginTop: 4 },
-  addButton: { marginTop: 12 },
+  addButton: { marginTop: 16 },
   foot: { textAlign: "center" },
 });

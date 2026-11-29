@@ -1,21 +1,21 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Card } from "glacia-native";
+import { Button } from "glacia-native";
 
 import { useShop } from "../state";
 import { CATEGORIES, type Category, type Product } from "../data";
 import {
   CartButton,
   HeartButton,
-  ListCard,
   NavRow,
+  OpenList,
   Price,
   ProductVisual,
-  RowSeparator,
   Screen,
   SectionTitle,
   T,
+  accentColor,
 } from "../ui";
 
 type Filter = Category | "All";
@@ -31,10 +31,10 @@ function ProductRow({ product }: { product: Product }) {
         style={styles.rowMain}
       >
         <View style={styles.thumb}>
-          <ProductVisual product={product} height={64} radius={12} />
+          <ProductVisual product={product} height={72} radius={12} />
         </View>
         <View style={styles.flex}>
-          <T variant="body" numberOfLines={1}>
+          <T variant="body" numberOfLines={2}>
             {product.name}
           </T>
           <T variant="caption" muted>
@@ -49,6 +49,7 @@ function ProductRow({ product }: { product: Product }) {
         accessibilityLabel={`Add ${product.name} to cart`}
         size="sm"
         variant="filled"
+        tint={accentColor(shop.backdrop)}
         onPress={() => shop.addToCart(product.id, product.finishes[0].name, 1)}
       >
         Add
@@ -89,37 +90,33 @@ export default function ShopScreen() {
       {/* Category list — tapping one filters the products below */}
       <View>
         <SectionTitle>Categories</SectionTitle>
-        <ListCard>
-          {(["All", ...CATEGORIES] as Filter[]).map((category, i) => (
-            <React.Fragment key={category}>
-              {i > 0 ? <RowSeparator /> : null}
-              <NavRow
-                title={category === "All" ? "All products" : category}
-                description={
-                  category === "All"
-                    ? "The whole Lumen range"
-                    : `${counts.get(category)} pieces`
-                }
-                detail={filter === category ? "Showing" : undefined}
-                onPress={() => setFilter(category)}
-              />
-            </React.Fragment>
+        <OpenList>
+          {(["All", ...CATEGORIES] as Filter[]).map((category) => (
+            <NavRow
+              key={category}
+              title={category === "All" ? "All products" : category}
+              description={
+                category === "All"
+                  ? "The whole Lumen range"
+                  : `${counts.get(category)} pieces`
+              }
+              detail={filter === category ? "Showing" : undefined}
+              onPress={() => setFilter(category)}
+            />
           ))}
-        </ListCard>
+        </OpenList>
       </View>
 
-      {/* Filtered products */}
+      {/* Filtered products — open rows, the photo leading */}
       <View>
         <SectionTitle>
           {filter === "All" ? "All products" : filter} · {visible.length}
         </SectionTitle>
-        <Card isDark={shop.darkMode} padding={12}>
-          <View style={styles.list}>
-            {visible.map((product) => (
-              <ProductRow key={product.id} product={product} />
-            ))}
-          </View>
-        </Card>
+        <OpenList>
+          {visible.map((product) => (
+            <ProductRow key={product.id} product={product} />
+          ))}
+        </OpenList>
         {visible.length === 0 ? (
           <T variant="body" muted>
             Nothing here yet — try another category
@@ -137,13 +134,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   flex: { flex: 1 },
-  list: { gap: 8 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingVertical: 10,
   },
   rowMain: {
     flex: 1,
@@ -151,5 +146,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  thumb: { width: 84 },
+  thumb: { width: 88 },
 });

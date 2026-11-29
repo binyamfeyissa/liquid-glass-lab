@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Accordion, Button, Chip, Stepper, Toast } from "glacia-native";
+import { Accordion, Button, IconButton, Stepper, Toast } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
+import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import { colors as libColors } from "glacia-native";
 
 import { useShop } from "../state";
 import { PRODUCTS } from "../data";
@@ -9,10 +13,11 @@ import {
   CartButton,
   HeartButton,
   Price,
-  ProductCard,
+  ProductTile,
   ProductVisual,
   SectionTitle,
   T,
+  accentColor,
   money,
 } from "../ui";
 
@@ -51,6 +56,7 @@ export default function ProductDetailScreen() {
   }
 
   const activeFinish = finish ?? product.finishes[0].name;
+  const accent = accentColor(shop.backdrop);
 
   const addToCart = () => {
     shop.addToCart(product.id, activeFinish, qty);
@@ -63,51 +69,67 @@ export default function ProductDetailScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.topBar}>
-        <Button
-          isDark={shop.darkMode}
-          accessibilityLabel="Back"
-          variant="ghost"
-          size="sm"
-          onPress={() => router.back()}
-        >
-          Back
-        </Button>
-        <View style={styles.topActions}>
-          <HeartButton productId={product.id} />
-          <CartButton />
+      {/* Big photograph — the controls float on it as glass, never
+          covering the piece itself. */}
+      <View>
+        <ProductVisual product={product} finish={activeFinish} height={320} radius={20} showBadge />
+        <View style={styles.photoControls}>
+          <IconButton
+            accessibilityLabel="Back"
+            onPress={() => router.back()}
+            isDark={shop.darkMode}
+            icon={
+              <HugeiconsIcon
+                icon={ChevronLeftIcon}
+                size={20}
+                color={shop.darkMode ? libColors.dark.foreground : libColors.light.foreground}
+              />
+            }
+          />
+          <View style={styles.photoActions}>
+            <HeartButton productId={product.id} />
+            <CartButton />
+          </View>
         </View>
       </View>
 
-      {/* Big composed visual — its colour follows the chosen finish */}
-      <ProductVisual product={product} finish={activeFinish} height={260} radius={20} />
-
       <View style={styles.titleBlock}>
         <T variant="title">{product.name}</T>
-        <T variant="body" muted style={styles.meta}>
-          {product.category} · {product.rating.toFixed(1)} · {product.reviews} reviews
-        </T>
+        <View style={styles.metaRow}>
+          <HugeiconsIcon icon={StarIcon} size={14} color={accent} fill={accent} />
+          <T variant="body" muted>
+            {product.rating.toFixed(1)} · {product.reviews} reviews · {product.category}
+          </T>
+        </View>
         <Price product={product} variant="heading" />
         <T variant="body" style={styles.description}>
           {product.description}
         </T>
       </View>
 
-      {/* Finish selector — chips re-tint the visual above */}
+      {/* Finish selector — tone swatches. The library ships no swatch /
+          colour selector, so these are a small template-local composition. */}
       <View>
         <SectionTitle>Finish · {activeFinish}</SectionTitle>
-        <View style={styles.chipRow}>
-          {product.finishes.map((f) => (
-            <Chip
-              key={f.name}
-              label={f.name}
-              selected={activeFinish === f.name}
-              onSelectedChange={(selected) => {
-                if (selected) setFinish(f.name);
-              }}
-              isDark={shop.darkMode}
-            />
-          ))}
+        <View style={styles.swatchRow}>
+          {product.finishes.map((f) => {
+            const selected = activeFinish === f.name;
+            return (
+              <Pressable
+                key={f.name}
+                onPress={() => setFinish(f.name)}
+                accessibilityRole="button"
+                accessibilityLabel={`Finish ${f.name}`}
+                accessibilityState={{ selected }}
+                style={[
+                  styles.swatchRing,
+                  { borderColor: selected ? accent : "transparent" },
+                ]}
+              >
+                <View style={[styles.swatch, { backgroundColor: f.tone }]} />
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
@@ -129,6 +151,7 @@ export default function ProductDetailScreen() {
           accessibilityLabel={`Add ${qty} ${product.name} to cart`}
           variant="filled"
           size="lg"
+          tint={accent}
           onPress={addToCart}
           style={styles.addButton}
         >{`Add to cart · ${money(product.price * qty)}`}</Button>
@@ -163,7 +186,7 @@ export default function ProductDetailScreen() {
             contentContainerStyle={styles.relatedRow}
           >
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} width={168} />
+              <ProductTile key={p.id} product={p} width={168} />
             ))}
           </ScrollView>
         </View>
@@ -186,7 +209,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 56,
     paddingBottom: 28,
-    gap: 24,
+    gap: 28,
   },
   missing: {
     flex: 1,
@@ -196,21 +219,34 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   missingButton: { marginTop: 8 },
-  topBar: {
+  photoControls: {
+    position: "absolute",
+    top: 12,
+    left: 12,
+    right: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  topActions: { flexDirection: "row", alignItems: "center", gap: 4 },
+  photoActions: { flexDirection: "row", alignItems: "center", gap: 4 },
   titleBlock: { gap: 8 },
-  meta: { marginTop: 4 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
   description: { marginTop: 8, lineHeight: 22 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  swatchRow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  swatchRing: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  swatch: { width: 28, height: 28, borderRadius: 14 },
   buyRow: {
     flexDirection: "row",
     alignItems: "flex-end",
     gap: 16,
   },
   addButton: { flex: 1 },
-  relatedRow: { gap: 12, paddingRight: 4 },
+  relatedRow: { gap: 16, paddingRight: 4 },
 });
