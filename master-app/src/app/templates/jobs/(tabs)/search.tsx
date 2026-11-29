@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, Field, Input, SegmentedControl, Select } from "glacia-native";
 
 import { useJobs } from "../state";
-import { JobCard, Screen, SectionTitle, T } from "../ui";
+import { JobCard, Ruled, Screen, SectionTitle, T, chromeColors } from "../ui";
 import {
   JOB_TYPES,
   SALARY_BANDS,
@@ -17,6 +17,7 @@ type ModeFilter = (typeof MODE_FILTERS)[number];
 
 export default function SearchScreen() {
   const jobs = useJobs();
+  const chrome = chromeColors(jobs.backdrop);
   const [type, setType] = useState<string>("any");
   const [band, setBand] = useState<string>("any");
   const [modeIndex, setModeIndex] = useState(0);
@@ -131,24 +132,31 @@ export default function SearchScreen() {
         <SectionTitle>
           {results.length} {results.length === 1 ? "job" : "jobs"}
         </SectionTitle>
-        <View style={styles.list}>
-          {results.map((job) => (
-            <JobCard key={job.id} job={job} />
-          ))}
-          {results.length === 0 ? (
-            <>
-              <T variant="body" muted>
-                Nothing matches that combination — try widening the salary band or
-                clearing the keywords
-              </T>
-              {hasFilters ? (
-                <Button accessibilityLabel="Clear all filters" onPress={clearAll} isDark={jobs.darkMode}>
-                  Clear all filters
-                </Button>
-              ) : null}
-            </>
-          ) : null}
-        </View>
+        {results.length > 0 ? (
+          <Ruled>
+            {results.map((job) => (
+              <JobCard key={job.id} job={job} />
+            ))}
+          </Ruled>
+        ) : (
+          <View style={styles.empty}>
+            <T variant="body" muted style={styles.emptyText}>
+              Nothing matches that combination — try widening the salary band or
+              clearing the keywords
+            </T>
+            {hasFilters ? (
+              <Button
+                accessibilityLabel="Clear all filters"
+                variant="filled"
+                tint={chrome.accent}
+                onPress={clearAll}
+                isDark={jobs.darkMode}
+              >
+                Clear all filters
+              </Button>
+            ) : null}
+          </View>
+        )}
       </View>
     </Screen>
   );
@@ -160,5 +168,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   filterItem: { flex: 1 },
-  list: { gap: 12 },
+  empty: {
+    gap: 16,
+    paddingVertical: 8,
+  },
+  emptyText: { textAlign: "center" },
 });

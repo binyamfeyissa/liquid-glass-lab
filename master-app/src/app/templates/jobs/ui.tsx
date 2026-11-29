@@ -12,16 +12,13 @@ import {
 import { router } from "expo-router";
 import {
   colors,
-  Card,
   IconButton,
   SegmentedControl,
-  Separator,
   Text,
   type TextProps,
 } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import Bookmark01Icon from "@hugeicons/core-free-icons/Bookmark01Icon";
-import ChevronRightIcon from "@hugeicons/core-free-icons/ChevronRightIcon";
 import { useJobs, type ApplicationStatus, type BackdropMode } from "./state";
 import {
   companyInitials,
@@ -68,7 +65,7 @@ export function T({ style, ...rest }: TextProps) {
 
 /* ------------------------------------------------------------------ */
 /*  Figure — every figure in the mono face: salary, applicants,        */
-/*  posted days, counts, and the match percent that signs each card.   */
+/*  posted days, counts, and the match percent that signs each row.    */
 /* ------------------------------------------------------------------ */
 
 export function Figure({ style, ...rest }: TextProps) {
@@ -173,6 +170,10 @@ export function Screen({
 
 /* ------------------------------------------------------------------ */
 /*  List vocabulary shared by the screens.                             */
+/*  Editorial, not dashboard: content sits open on the background and  */
+/*  hairlines do the separating. Glass is reserved for the TabBar and  */
+/*  floating actions — no glass card wraps a job, a transaction or a   */
+/*  settings group anywhere in this template.                          */
 /* ------------------------------------------------------------------ */
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -183,24 +184,51 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function ListCard({
+/** A plain list on the background, rows separated by hairlines. */
+export function Ruled({ children }: { children: ReactNode }) {
+  const { backdrop } = useJobs();
+  const chrome = chromeColors(backdrop);
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? (
+            <View
+              style={[styles.hairline, { backgroundColor: chrome.hairline }]}
+            />
+          ) : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** A flat chrome panel for a functional block that needs grouping
+ *  (a form group, the background switcher) — fill, not glass. */
+export function Panel({
   children,
   style,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { darkMode } = useJobs();
+  const { backdrop } = useJobs();
   return (
-    <Card isDark={darkMode} padding={8} style={style}>
+    <View
+      style={[
+        {
+          backgroundColor: chromeColors(backdrop).fill,
+          borderRadius: 16,
+          padding: 16,
+        },
+        style,
+      ]}
+    >
       {children}
-    </Card>
+    </View>
   );
-}
-
-export function RowSeparator() {
-  const { darkMode } = useJobs();
-  return <Separator isDark={darkMode} inset={16} />;
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -228,50 +256,25 @@ export function SettingRow({
   );
 }
 
-/** A tappable list row with a chevron, for menus and link lists. */
-export function NavRow({
-  title,
-  description,
-  detail,
-  onPress,
-}: {
-  title: string;
-  description?: string;
-  detail?: string;
-  onPress: () => void;
-}) {
-  const { backdrop, darkMode } = useJobs();
+/** A tonal plate carrying one Hugeicons glyph — the quiet mark for
+ *  empty states and confirmations. No illustration, no badge. */
+export function EmptyMark({ children }: { children: ReactNode }) {
+  const { backdrop } = useJobs();
   const chrome = chromeColors(backdrop);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      style={({ pressed }) => [
-        styles.navRow,
-        pressed && { backgroundColor: chrome.pressed },
+    <View
+      style={[
+        styles.emptyMark,
+        { backgroundColor: chrome.tile, borderColor: chrome.hairline },
       ]}
     >
-      <View style={styles.settingText}>
-        <T variant="body">{title}</T>
-        {description ? (
-          <T variant="caption" muted style={styles.settingDescription}>
-            {description}
-          </T>
-        ) : null}
-      </View>
-      {detail ? (
-        <Figure variant="caption" muted style={styles.navDetail}>
-          {detail}
-        </Figure>
-      ) : null}
-      <HugeiconsIcon icon={ChevronRightIcon} size={20} color={colors[darkMode ? "dark" : "light"].muted} />
-    </Pressable>
+      {children}
+    </View>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/*  Job vocabulary: company tile, match figure, status, JobCard.       */
+/*  Job vocabulary: company tile, match figure, status, JobRow.        */
 /* ------------------------------------------------------------------ */
 
 /** Composed company mark: the company's initials on a neutral tile. */
@@ -339,8 +342,10 @@ export function StatusText({ status }: { status: ApplicationStatus }) {
 }
 
 /**
- * One job listing. Used on Home, Search and Saved. The bookmark button
- * toggles the saved set in the store; tapping the card opens the detail.
+ * One job listing as an open ruled row — no card, no glass. Used on
+ * Home, Search and Saved, always inside a Ruled list. The bookmark
+ * button toggles the saved set in the store; tapping the row opens
+ * the detail.
  */
 export function JobCard({ job, showMatch = true }: { job: Job; showMatch?: boolean }) {
   const jobs = useJobs();
@@ -348,12 +353,14 @@ export function JobCard({ job, showMatch = true }: { job: Job; showMatch?: boole
   const saved = jobs.isSaved(job.id);
   const applied = !!jobs.applicationFor(job.id);
   return (
-    <Card
-      isDark={jobs.darkMode}
-      padding={16}
+    <Pressable
       onPress={() => router.push(`/templates/jobs/job/${job.id}`)}
+      accessibilityRole="button"
       accessibilityLabel={`${job.title} at ${job.company}`}
-      style={styles.jobCard}
+      style={({ pressed }) => [
+        styles.jobRow,
+        pressed && { backgroundColor: chrome.pressed },
+      ]}
     >
       <View style={styles.jobHead}>
         <CompanyTile company={job.company} />
@@ -397,7 +404,7 @@ export function JobCard({ job, showMatch = true }: { job: Job; showMatch?: boole
           {postedLabel(job)} · {job.applicants} applicants
         </Figure>
       </View>
-    </Card>
+    </Pressable>
   );
 }
 
@@ -418,18 +425,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   screenBody: {
-    marginTop: 24,
-    gap: 24,
+    marginTop: 28,
+    gap: 28,
   },
   sectionTitle: {
     marginBottom: 8,
     marginLeft: 4,
   },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+  },
   settingRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 16,
   },
   settingText: {
@@ -441,16 +450,14 @@ const styles = StyleSheet.create({
   settingControl: {
     flexShrink: 0,
   },
-  navRow: {
-    flexDirection: "row",
+  emptyMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 18,
+    borderWidth: 1,
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    gap: 12,
-    borderRadius: 12,
-  },
-  navDetail: {
-    flexShrink: 0,
+    justifyContent: "center",
+    alignSelf: "center",
   },
   tile: {
     alignItems: "center",
@@ -458,8 +465,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     borderWidth: 1,
   },
-  jobCard: {
+  jobRow: {
     gap: 12,
+    paddingVertical: 14,
+    borderRadius: 12,
   },
   jobHead: {
     flexDirection: "row",

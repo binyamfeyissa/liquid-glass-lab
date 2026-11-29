@@ -1,22 +1,24 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Card, Chip } from "glacia-native";
+import { Button, Chip } from "glacia-native";
 
 import { useJobs } from "../state";
 import {
   CompanyTile,
   Figure,
-  ListCard,
   MatchScore,
+  Ruled,
   Screen,
   SectionTitle,
   T,
+  chromeColors,
 } from "../ui";
 import { postedLabel, salaryLabel } from "../data";
 
 export default function JobDetailScreen() {
   const jobs = useJobs();
+  const chrome = chromeColors(jobs.backdrop);
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = id ? jobs.jobById(id) : undefined;
 
@@ -27,6 +29,7 @@ export default function JobDetailScreen() {
           isDark={jobs.darkMode}
           accessibilityLabel="Back to jobs"
           variant="filled"
+          tint={chrome.accent}
           onPress={() => router.replace("/templates/jobs/(tabs)")}
         >
           Back to jobs
@@ -40,8 +43,8 @@ export default function JobDetailScreen() {
 
   return (
     <Screen title={job.title} subtitle={`${job.company} · ${job.location}`}>
-      {/* Header */}
-      <Card isDark={jobs.darkMode} padding={20} contentStyle={styles.headerCard}>
+      {/* Header — open hero: company, then the salary as the figure */}
+      <View style={styles.hero}>
         <View style={styles.headerRow}>
           <CompanyTile company={job.company} size={58} />
           <View style={styles.headerText}>
@@ -67,50 +70,42 @@ export default function JobDetailScreen() {
           </T>
           <MatchScore job={job} />
         </View>
-      </Card>
+      </View>
 
       {/* About */}
       <View>
         <SectionTitle>About the role</SectionTitle>
-        <ListCard>
-          <View style={styles.textBody}>
-            <T variant="body">{job.about}</T>
-          </View>
-        </ListCard>
+        <T variant="body">{job.about}</T>
       </View>
 
       {/* Responsibilities */}
       <View>
         <SectionTitle>What you'll do</SectionTitle>
-        <ListCard>
-          <View style={styles.textBody}>
-            {job.responsibilities.map((item) => (
-              <View key={item} style={styles.bulletRow}>
-                <T variant="body">•</T>
-                <T variant="body" style={styles.bulletText}>
-                  {item}
-                </T>
-              </View>
-            ))}
-          </View>
-        </ListCard>
+        <Ruled>
+          {job.responsibilities.map((item) => (
+            <View key={item} style={styles.bulletRow}>
+              <View style={[styles.bulletDot, { backgroundColor: chrome.accent }]} />
+              <T variant="body" style={styles.bulletText}>
+                {item}
+              </T>
+            </View>
+          ))}
+        </Ruled>
       </View>
 
       {/* Requirements */}
       <View>
         <SectionTitle>What you'll bring</SectionTitle>
-        <ListCard>
-          <View style={styles.textBody}>
-            {job.requirements.map((item) => (
-              <View key={item} style={styles.bulletRow}>
-                <T variant="body">•</T>
-                <T variant="body" style={styles.bulletText}>
-                  {item}
-                </T>
-              </View>
-            ))}
-          </View>
-        </ListCard>
+        <Ruled>
+          {job.requirements.map((item) => (
+            <View key={item} style={styles.bulletRow}>
+              <View style={[styles.bulletDot, { backgroundColor: chrome.accent }]} />
+              <T variant="body" style={styles.bulletText}>
+                {item}
+              </T>
+            </View>
+          ))}
+        </Ruled>
       </View>
 
       {/* Skills */}
@@ -143,6 +138,7 @@ export default function JobDetailScreen() {
           isDark={jobs.darkMode}
           accessibilityLabel="View your application"
           variant="filled"
+          tint={chrome.accent}
           onPress={() => router.push(`/templates/jobs/application/${application.id}`)}
         >
           Applied · View application
@@ -152,6 +148,7 @@ export default function JobDetailScreen() {
           isDark={jobs.darkMode}
           accessibilityLabel={`Apply to ${job.title}`}
           variant="filled"
+          tint={chrome.accent}
           onPress={() => router.push(`/templates/jobs/apply/${job.id}`)}
         >
           Apply now
@@ -178,7 +175,9 @@ export default function JobDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerCard: { gap: 16 },
+  hero: {
+    gap: 16,
+  },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -191,13 +190,18 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  textBody: {
-    padding: 16,
-    gap: 8,
-  },
   bulletRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: 12,
+    paddingVertical: 12,
+    alignItems: "flex-start",
+  },
+  bulletDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 7,
+    flexShrink: 0,
   },
   bulletText: { flex: 1 },
   skillWrap: {

@@ -5,17 +5,19 @@ import { Avatar, Badge, Button, Chip, Field, Input, Switch } from "glacia-native
 import { useJobs } from "../state";
 import {
   BackdropControl,
-  ListCard,
-  RowSeparator,
+  Panel,
+  Ruled,
   Screen,
   SectionTitle,
   SettingRow,
   T,
+  chromeColors,
 } from "../ui";
 import { ALL_SKILLS, USER_IMAGE } from "../data";
 
 export default function ProfileScreen() {
   const jobs = useJobs();
+  const chrome = chromeColors(jobs.backdrop);
   const p = jobs.profile;
 
   const [name, setName] = useState(p.name);
@@ -72,7 +74,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      {/* Details form */}
+      {/* Details form — open fields, no card */}
       <View>
         <SectionTitle>Details</SectionTitle>
         <View style={styles.form}>
@@ -127,6 +129,7 @@ export default function ProfileScreen() {
             isDark={jobs.darkMode}
             accessibilityLabel="Save profile details"
             variant="filled"
+            tint={chrome.accent}
             onPress={saveDetails}
           >
             Save details
@@ -142,7 +145,7 @@ export default function ProfileScreen() {
       {/* Skills editor — these feed the match score everywhere. */}
       <View>
         <SectionTitle>Skills · {p.skills.length}</SectionTitle>
-        <ListCard style={styles.skillsCard}>
+        <Panel style={styles.skillsPanel}>
           <View style={styles.skillChips}>
             {p.skills.map((skill) => (
               <Chip
@@ -177,6 +180,7 @@ export default function ProfileScreen() {
               isDark={jobs.darkMode}
               accessibilityLabel="Add skill"
               variant="filled"
+              tint={chrome.accent}
               onPress={() => {
                 jobs.addSkill(newSkill);
                 setNewSkill("");
@@ -202,14 +206,14 @@ export default function ProfileScreen() {
               />
             ))}
           </ScrollView>
-        </ListCard>
+        </Panel>
       </View>
 
-      {/* Experience summary */}
+      {/* Experience summary — ruled rows */}
       <View>
         <SectionTitle>Experience</SectionTitle>
-        <ListCard>
-          <View style={styles.expBody}>
+        <Ruled>
+          <View style={styles.expRow}>
             <T variant="body" style={styles.expRole}>
               Senior Product Engineer — Brightstack (2022 – now)
             </T>
@@ -217,7 +221,8 @@ export default function ProfileScreen() {
               Owns the customer-facing React Native app; shipped the offline mode
               used by 40k field workers.
             </T>
-            <RowSeparator />
+          </View>
+          <View style={styles.expRow}>
             <T variant="body" style={styles.expRole}>
               Frontend Engineer — Loopwire (2019 – 2022)
             </T>
@@ -226,26 +231,26 @@ export default function ProfileScreen() {
               dashboard suite.
             </T>
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       {/* Background — the three backgrounds */}
       <View>
         <SectionTitle>Background</SectionTitle>
-        <ListCard>
+        <Panel>
           <View style={styles.backdropBody}>
             <BackdropControl />
             <T variant="caption" muted>
               Dark gray, broken white, or the palm photo — the glass sits over all three
             </T>
           </View>
-        </ListCard>
+        </Panel>
       </View>
 
-      {/* App settings */}
+      {/* App settings — ruled rows */}
       <View>
         <SectionTitle>App</SectionTitle>
-        <ListCard>
+        <Ruled>
           <SettingRow
             title="New matching jobs"
             description="Alert when a posting scores 75% or higher"
@@ -257,7 +262,6 @@ export default function ProfileScreen() {
               isDark={jobs.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Application updates"
             description="Status changes on jobs you've applied to"
@@ -269,7 +273,6 @@ export default function ProfileScreen() {
               isDark={jobs.darkMode}
             />
           </SettingRow>
-          <RowSeparator />
           <SettingRow
             title="Weekly digest"
             description="One email each Monday with fresh matches"
@@ -281,7 +284,7 @@ export default function ProfileScreen() {
               isDark={jobs.darkMode}
             />
           </SettingRow>
-        </ListCard>
+        </Ruled>
       </View>
 
       <T variant="caption" muted style={styles.foot}>
@@ -300,13 +303,13 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, gap: 4 },
   form: { gap: 16 },
   savedBadge: { alignSelf: "flex-start" },
-  skillsCard: { padding: 16, gap: 16 },
+  skillsPanel: { gap: 16 },
   skillChips: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
   },
-  backdropBody: { padding: 16, gap: 12 },
+  backdropBody: { gap: 12 },
   addRow: {
     flexDirection: "row",
     gap: 12,
@@ -317,9 +320,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingRight: 4,
   },
-  expBody: {
-    padding: 16,
+  expRow: {
     gap: 8,
+    paddingVertical: 12,
   },
   expRole: { fontWeight: "600" },
   foot: { textAlign: "center" },

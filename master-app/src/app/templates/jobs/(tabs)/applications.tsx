@@ -1,12 +1,15 @@
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button } from "glacia-native";
+import { Button, colors } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import FileCheckIcon from "@hugeicons/core-free-icons/FileCheckIcon";
 
 import { useJobs } from "../state";
 import {
   CompanyTile,
-  ListCard,
+  EmptyMark,
+  Ruled,
   Screen,
   SectionTitle,
   StatusText,
@@ -16,12 +19,13 @@ import {
 
 export default function ApplicationsScreen() {
   const jobs = useJobs();
+  const chrome = chromeColors(jobs.backdrop);
   const active = jobs.applications.filter((a) => a.status !== "Closed");
   const closed = jobs.applications.filter((a) => a.status === "Closed");
 
   const renderList = (apps: typeof jobs.applications) => (
-    <ListCard>
-      {apps.map((app, i) => {
+    <Ruled>
+      {apps.map((app) => {
         const job = jobs.jobById(app.jobId);
         if (!job) return null;
         return (
@@ -32,13 +36,7 @@ export default function ApplicationsScreen() {
             accessibilityLabel={`${job.title} at ${job.company}, status ${app.status}`}
             style={({ pressed }) => [
               styles.row,
-              i > 0 && {
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: chromeColors(jobs.backdrop).hairline,
-              },
-              pressed && {
-                backgroundColor: chromeColors(jobs.backdrop).pressed,
-              },
+              pressed && { backgroundColor: chrome.pressed },
             ]}
           >
             <CompanyTile company={job.company} size={42} />
@@ -57,7 +55,7 @@ export default function ApplicationsScreen() {
           </Pressable>
         );
       })}
-    </ListCard>
+    </Ruled>
   );
 
   return (
@@ -67,6 +65,13 @@ export default function ApplicationsScreen() {
     >
       {jobs.applications.length === 0 ? (
         <View style={styles.empty}>
+          <EmptyMark>
+            <HugeiconsIcon
+              icon={FileCheckIcon}
+              size={28}
+              color={colors[jobs.darkMode ? "dark" : "light"].muted}
+            />
+          </EmptyMark>
           <T variant="heading">No applications yet</T>
           <T variant="body" muted style={styles.emptyText}>
             When you apply to a job it lands here with its full timeline
@@ -75,6 +80,7 @@ export default function ApplicationsScreen() {
             isDark={jobs.darkMode}
             accessibilityLabel="Browse jobs"
             variant="filled"
+            tint={chrome.accent}
             onPress={() => router.push("/templates/jobs/(tabs)/search")}
           >
             Browse jobs
@@ -106,14 +112,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
     borderRadius: 12,
   },
   rowText: { flex: 1, gap: 4 },
   rowTitle: { fontWeight: "600" },
   empty: {
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     paddingVertical: 32,
   },
   emptyText: { textAlign: "center" },
