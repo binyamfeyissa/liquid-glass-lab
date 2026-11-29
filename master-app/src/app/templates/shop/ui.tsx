@@ -28,13 +28,11 @@ import ShoppingCart01Icon from "@hugeicons/core-free-icons/ShoppingCart01Icon";
 import { useShop, type BackdropMode, type OrderStatus } from "./state";
 import { finishOf, type Product } from "./data";
 
-/** Order status as a quiet muted badge — the word carries the meaning. */
-export function statusTone(_status: OrderStatus): "muted" {
-  return "muted";
-}
-
 /* ------------------------------------------------------------------ */
 /*  Theme tokens — one graphite/warm ramp, one clay accent.            */
+/*  The shop is photography-led: open layouts, hairlines, no Card     */
+/*  around every tile. Glass lives only where translucency helps —    */
+/*  the floating TabBar and the controls over product photos.          */
 /* ------------------------------------------------------------------ */
 
 export const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
@@ -42,6 +40,19 @@ export const MONO = Platform.OS === "ios" ? "Menlo" : "monospace";
 /** Fired clay. Deeper on light surfaces for contrast. */
 export function accentColor(mode: BackdropMode): string {
   return mode === "light" ? "#9e4a26" : "#d98a5f";
+}
+
+/** Restrained semantic dot colours for order status — the word carries
+ *  the meaning, the dot only marks it. Same on all three backgrounds. */
+export function statusColor(status: OrderStatus): string {
+  switch (status) {
+    case "Processing":
+      return "#c98a2d";
+    case "Shipped":
+      return "#5b8bc0";
+    case "Delivered":
+      return "#5a9a6a";
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -196,6 +207,9 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
+/** The one Card left in the template: the order-confirmation receipt,
+ *  a grouped surface the way a wallet receipt is. Everything else is
+ *  open rows separated by hairlines. */
 export function ListCard({
   children,
   style,
@@ -214,6 +228,25 @@ export function ListCard({
 export function RowSeparator() {
   const { darkMode } = useShop();
   return <Separator isDark={darkMode} inset={16} />;
+}
+
+/**
+ * OpenList — an open list: rows separated by hairlines, no Card around
+ * them. For content lists (products, cart lines, orders, favourites)
+ * where a Card per item would be repetitive.
+ */
+export function OpenList({ children }: { children: ReactNode }) {
+  const items = React.Children.toArray(children);
+  return (
+    <View>
+      {items.map((child, i) => (
+        <React.Fragment key={i}>
+          {i > 0 ? <RowSeparator /> : null}
+          {child}
+        </React.Fragment>
+      ))}
+    </View>
+  );
 }
 
 /** A label + optional description on the left, a control on the right. */
@@ -284,10 +317,37 @@ export function NavRow({
   );
 }
 
+/** An open empty state: one muted icon, a heading, a line of help,
+ *  and whatever action the screen passes in. */
+export function EmptyState({
+  icon,
+  title,
+  body,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  body: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>{icon}</View>
+      <T variant="heading">{title}</T>
+      <T variant="body" muted style={styles.emptyText}>
+        {body}
+      </T>
+      {children}
+    </View>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  ProductVisual — the product photo. The product's bundled photo     */
 /*  fills the frame; without one, the finish's flat toned colour       */
-/*  field and the product's initial carry the tile.                    */
+/*  field and the product's initial carry the tile. The badge shows    */
+/*  only where a screen asks for it (hero, detail) — never on every   */
+/*  grid tile.                                                         */
 /* ------------------------------------------------------------------ */
 
 export function ProductVisual({
@@ -295,12 +355,15 @@ export function ProductVisual({
   finish,
   height = 120,
   radius = 16,
+  showBadge,
 }: {
   product: Product;
   /** Finish name; defaults to the product's first finish. */
   finish?: string;
   height?: number;
   radius?: number;
+  /** Show the New / Sale / Bestseller word. Off by default. */
+  showBadge?: boolean;
 }) {
   const { darkMode } = useShop();
   const { tone } = finishOf(product, finish ?? product.finishes[0].name);
@@ -319,7 +382,7 @@ export function ProductVisual({
           </Text>
         </View>
       )}
-      {product.badge && height >= 100 ? (
+      {showBadge && product.badge ? (
         <View style={styles.visualBadge}>
           <Badge tone="muted" isDark={darkMode}>
             {product.badge}
@@ -331,7 +394,7 @@ export function ProductVisual({
 }
 
 /* ------------------------------------------------------------------ */
-/*  HeartButton — favourite toggle used on cards, lists and detail.    */
+/*  HeartButton — favourite toggle used on tiles, rows and detail.     */
 /*  The one place the clay accent lives in the chrome.                 */
 /* ------------------------------------------------------------------ */
 
@@ -403,39 +466,42 @@ export function Price({
 }
 
 /* ------------------------------------------------------------------ */
-/*  ProductCard — the grid card used on Home, Shop and related rows.   */
+/*  ProductTile — the open product tile used on Home, Shop, search     */
+/*  and related rows. No Card: the photo carries the tile, the name,   */
+/*  meta and price sit underneath in open type, and the heart floats   */
+/*  on the photo as glass.                                             */
 /* ------------------------------------------------------------------ */
 
-export function ProductCard({
+export function ProductTile({
   product,
   width,
 }: {
   product: Product;
   width?: number;
 }) {
-  const shop = useShop();
   return (
-    <Card
-      isDark={shop.darkMode}
-      padding={12}
-      style={width ? { width } : styles.gridCard}
+    <Pressable
       onPress={() => router.push(`/templates/shop/product/${product.id}`)}
+      accessibilityRole="button"
       accessibilityLabel={`${product.name}, view details`}
+      style={width ? { width } : styles.tile}
     >
-      <ProductVisual product={product} height={112} radius={12} />
-      <View style={styles.cardBody}>
-        <View style={styles.cardNameRow}>
-          <T variant="body" numberOfLines={2} style={styles.flex}>
-            {product.name}
-          </T>
+      <View>
+        <ProductVisual product={product} height={148} radius={16} />
+        <View style={styles.tileHeart}>
           <HeartButton productId={product.id} size="sm" />
         </View>
+      </View>
+      <View style={styles.tileBody}>
+        <T variant="body" numberOfLines={2}>
+          {product.name}
+        </T>
         <T variant="caption" muted>
           {product.category} · {product.rating.toFixed(1)} ({product.reviews})
         </T>
         <Price product={product} />
       </View>
-    </Card>
+    </Pressable>
   );
 }
 
@@ -447,10 +513,10 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   screenSubtitle: { marginTop: 4 },
-  screenBody: { marginTop: 24, gap: 24 },
+  screenBody: { marginTop: 28, gap: 32 },
   sectionTitle: {
-    marginBottom: 8,
-    marginLeft: 8,
+    marginBottom: 10,
+    marginLeft: 4,
   },
   flex: { flex: 1 },
   description: { marginTop: 4 },
@@ -464,17 +530,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 16,
   },
   navRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 12,
-    paddingHorizontal: 16,
     gap: 8,
     borderRadius: 12,
   },
+  empty: {
+    alignItems: "center",
+    paddingVertical: 32,
+    gap: 8,
+  },
+  emptyIcon: { marginBottom: 4, opacity: 0.55 },
+  emptyText: { textAlign: "center", lineHeight: 22, marginBottom: 8 },
   visualCenter: {
     position: "absolute",
     top: 0,
@@ -504,11 +575,11 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     gap: 8,
   },
-  gridCard: { flex: 1 },
-  cardBody: { marginTop: 12, gap: 4 },
-  cardNameRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 4,
+  tile: { flex: 1 },
+  tileHeart: {
+    position: "absolute",
+    top: 8,
+    right: 8,
   },
+  tileBody: { marginTop: 10, gap: 3 },
 });

@@ -3,10 +3,12 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Badge, Button, Field, Input, RadioGroup } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
+import ShoppingBag01Icon from "@hugeicons/core-free-icons/ShoppingBag01Icon";
 import Tick01Icon from "@hugeicons/core-free-icons/Tick01Icon";
 import { useShop, type Address, type Order } from "./state";
 import { productById } from "./data";
 import {
+  EmptyState,
   Figure,
   ListCard,
   RowSeparator,
@@ -15,6 +17,7 @@ import {
   accentColor,
   money,
 } from "./ui";
+import { colors as libColors } from "glacia-native";
 
 const PAYMENTS = [
   { value: "Card ••4821", label: "Card ••4821", description: "Visa ending 4821" },
@@ -40,6 +43,7 @@ export default function CheckoutScreen() {
   const afterDiscount = shop.cartSubtotal - shop.promoDiscount;
   const shipping = shop.shippingFor(afterDiscount);
   const total = afterDiscount + shipping;
+  const muted = shop.darkMode ? libColors.dark.muted : libColors.light.muted;
 
   const addressOptions = useMemo(
     () => [
@@ -129,6 +133,7 @@ export default function CheckoutScreen() {
             accessibilityLabel="View this order"
             variant="filled"
             size="lg"
+            tint={accentColor(shop.backdrop)}
             onPress={() => router.replace(`/templates/shop/order/${placed.id}`)}
             style={styles.successButton}
           >{`View order ${placed.number}`}</Button>
@@ -154,22 +159,21 @@ export default function CheckoutScreen() {
         showsVerticalScrollIndicator={false}
       >
         <T variant="title">Checkout</T>
-        <ListCard>
-          <View style={styles.empty}>
-            <T variant="heading">Nothing to check out</T>
-            <T variant="body" muted>
-              Your cart is empty — add a piece from the shop first
-            </T>
-            <Button
-              isDark={shop.darkMode}
-              accessibilityLabel="Browse products"
-              variant="filled"
-              onPress={() => router.replace("/templates/shop/(tabs)/shop")}
-            >
-              Browse products
-            </Button>
-          </View>
-        </ListCard>
+        <EmptyState
+          icon={<HugeiconsIcon icon={ShoppingBag01Icon} size={28} color={muted} />}
+          title="Nothing to check out"
+          body="Your cart is empty — add a piece from the shop first"
+        >
+          <Button
+            isDark={shop.darkMode}
+            accessibilityLabel="Browse products"
+            variant="filled"
+            tint={accentColor(shop.backdrop)}
+            onPress={() => router.replace("/templates/shop/(tabs)/shop")}
+          >
+            Browse products
+          </Button>
+        </EmptyState>
       </ScrollView>
     );
   }
@@ -195,9 +199,9 @@ export default function CheckoutScreen() {
         <View style={styles.spacer} />
       </View>
 
-      {/* Contact */}
+      {/* 1 · Contact */}
       <View>
-        <SectionTitle>Contact</SectionTitle>
+        <SectionTitle>1 · Contact</SectionTitle>
         <View style={styles.form}>
           <Field label="Full name" error={errors.name} isDark={shop.darkMode}>
             <Input
@@ -226,20 +230,18 @@ export default function CheckoutScreen() {
         </View>
       </View>
 
-      {/* Delivery address */}
+      {/* 2 · Delivery address */}
       <View>
-        <SectionTitle>Delivery address</SectionTitle>
-        <ListCard>
-          <View style={styles.radioWrap}>
-            <RadioGroup
-              value={addressChoice}
-              onValueChange={setAddressChoice}
-              options={addressOptions}
-              accessibilityLabel="Delivery address"
-              isDark={shop.darkMode}
-            />
-          </View>
-        </ListCard>
+        <SectionTitle>2 · Delivery address</SectionTitle>
+        <View style={styles.radioWrap}>
+          <RadioGroup
+            value={addressChoice}
+            onValueChange={setAddressChoice}
+            options={addressOptions}
+            accessibilityLabel="Delivery address"
+            isDark={shop.darkMode}
+          />
+        </View>
         {addressChoice === NEW_ADDRESS ? (
           <View style={styles.form}>
             <Field label="Street address" error={errors.street} isDark={shop.darkMode}>
@@ -282,66 +284,62 @@ export default function CheckoutScreen() {
         ) : null}
       </View>
 
-      {/* Payment */}
+      {/* 3 · Payment */}
       <View>
-        <SectionTitle>Payment</SectionTitle>
-        <ListCard>
-          <View style={styles.radioWrap}>
-            <RadioGroup
-              value={payment}
-              onValueChange={setPayment}
-              options={PAYMENTS}
-              accessibilityLabel="Payment method"
-              isDark={shop.darkMode}
-            />
-          </View>
-        </ListCard>
+        <SectionTitle>3 · Payment</SectionTitle>
+        <View style={styles.radioWrap}>
+          <RadioGroup
+            value={payment}
+            onValueChange={setPayment}
+            options={PAYMENTS}
+            accessibilityLabel="Payment method"
+            isDark={shop.darkMode}
+          />
+        </View>
         <T variant="caption" muted style={styles.note}>
           Fixture payment methods — placing the order charges nothing
         </T>
       </View>
 
-      {/* Summary */}
+      {/* 4 · Order summary */}
       <View>
-        <SectionTitle>Order summary</SectionTitle>
-        <ListCard>
-          <View style={styles.summary}>
-            {shop.cart.map((line) => {
-              const product = productById(line.productId);
-              return (
-                <View key={line.key} style={styles.summaryRow}>
-                  <T variant="body" muted>
-                    {line.qty} × {product.name} ({line.finish})
-                  </T>
-                  <Figure value={product.price * line.qty} />
-                </View>
-              );
-            })}
-            <RowSeparator />
-            <View style={styles.summaryRow}>
-              <T variant="body" muted>Subtotal</T>
-              <Figure value={shop.cartSubtotal} />
-            </View>
-            {shop.promoDiscount > 0 ? (
-              <View style={styles.summaryRow}>
-                <T variant="body" muted>Discount (GLASS10)</T>
-                <Figure value={-shop.promoDiscount} />
+        <SectionTitle>4 · Order summary</SectionTitle>
+        <View style={styles.summary}>
+          {shop.cart.map((line) => {
+            const product = productById(line.productId);
+            return (
+              <View key={line.key} style={styles.summaryRow}>
+                <T variant="body" muted>
+                  {line.qty} × {product.name} ({line.finish})
+                </T>
+                <Figure value={product.price * line.qty} />
               </View>
-            ) : null}
-            <View style={styles.summaryRow}>
-              <T variant="body" muted>Shipping</T>
-              {shipping === 0 ? (
-                <T variant="body">Free</T>
-              ) : (
-                <Figure value={shipping} />
-              )}
-            </View>
-            <View style={styles.summaryRow}>
-              <T variant="heading">Total</T>
-              <Figure value={total} variant="heading" />
-            </View>
+            );
+          })}
+          <RowSeparator />
+          <View style={styles.summaryRow}>
+            <T variant="body" muted>Subtotal</T>
+            <Figure value={shop.cartSubtotal} />
           </View>
-        </ListCard>
+          {shop.promoDiscount > 0 ? (
+            <View style={styles.summaryRow}>
+              <T variant="body" muted>Discount (GLASS10)</T>
+              <Figure value={-shop.promoDiscount} />
+            </View>
+          ) : null}
+          <View style={styles.summaryRow}>
+            <T variant="body" muted>Shipping</T>
+            {shipping === 0 ? (
+              <T variant="body">Free</T>
+            ) : (
+              <Figure value={shipping} />
+            )}
+          </View>
+          <View style={styles.summaryRow}>
+            <T variant="heading">Total</T>
+            <Figure value={total} variant="heading" />
+          </View>
+        </View>
       </View>
 
       <Button
@@ -349,6 +347,7 @@ export default function CheckoutScreen() {
         accessibilityLabel={`Place order, total ${money(total)}`}
         variant="filled"
         size="lg"
+        tint={accentColor(shop.backdrop)}
         onPress={placeOrder}
       >{`Place order · ${money(total)}`}</Button>
     </ScrollView>
@@ -361,7 +360,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 56,
     paddingBottom: 28,
-    gap: 20,
+    gap: 24,
   },
   topBar: {
     flexDirection: "row",
@@ -372,18 +371,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   form: { gap: 12 },
   formRow: { flexDirection: "row", gap: 12 },
-  radioWrap: { paddingVertical: 8, paddingHorizontal: 16 },
-  note: { marginTop: 8, marginLeft: 8 },
-  summary: { paddingVertical: 8, gap: 4 },
+  radioWrap: { paddingVertical: 4 },
+  note: { marginTop: 8, marginLeft: 4 },
+  summary: { gap: 4 },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 8,
-    paddingHorizontal: 16,
     gap: 12,
   },
-  empty: { padding: 16, gap: 8, alignItems: "flex-start" },
   success: { alignItems: "center", gap: 12, paddingTop: 24 },
   successText: { textAlign: "center", lineHeight: 22 },
   successCard: { alignSelf: "stretch" },

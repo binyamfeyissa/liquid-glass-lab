@@ -1,18 +1,22 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Avatar, Button, Card, Chip } from "glacia-native";
+import { Button, Chip, Separator } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 
 import { useShop } from "../state";
 import { CATEGORIES, type Category } from "../data";
 import {
   CartButton,
   Price,
-  ProductCard,
+  ProductTile,
   ProductVisual,
   SectionTitle,
   T,
+  accentColor,
 } from "../ui";
+import { colors as libColors } from "glacia-native";
 
 type Filter = Category | "All";
 
@@ -31,69 +35,70 @@ export default function HomeScreen() {
   const rows: (typeof visible)[] = [];
   for (let i = 0; i < visible.length; i += 2) rows.push(visible.slice(i, i + 2));
 
+  const muted = shop.darkMode ? libColors.dark.muted : libColors.light.muted;
+
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Brand header */}
+      {/* Brand heading */}
       <View style={styles.header}>
-        <Avatar name={shop.userName} source={shop.userImage} size="lg" isDark={shop.darkMode} />
         <View style={styles.headerText}>
-          <T variant="heading">Lumen</T>
-          <T variant="caption" muted>
+          <T variant="title">Lumen</T>
+          <T variant="body" muted>
             Glassware and homeware
           </T>
         </View>
         <CartButton />
       </View>
 
-      {/* Search field — opens the dedicated Search screen */}
+      {/* Search entry — opens the dedicated Search screen */}
       <Pressable
         onPress={() => router.push("/templates/shop/search")}
         accessibilityRole="button"
         accessibilityLabel="Search products"
+        style={styles.searchRow}
       >
-        <Card isDark={shop.darkMode} padding={14} style={styles.searchField}>
-          <T variant="body" muted>
-            Search glassware, lighting, decor
-          </T>
-        </Card>
+        <HugeiconsIcon icon={Search01Icon} size={20} color={muted} />
+        <T variant="body" muted style={styles.flex}>
+          Search glassware, lighting, decor
+        </T>
       </Pressable>
+      <Separator isDark={shop.darkMode} />
 
-      {/* Featured hero */}
+      {/* Featured collection — one full-bleed photograph, open type
+          underneath. No card around it: the photo is the feature. */}
       <View>
         <SectionTitle>Featured</SectionTitle>
-        <Card
-          isDark={shop.darkMode}
-          padding={12}
+        <Pressable
           onPress={() => router.push(`/templates/shop/product/${hero.id}`)}
+          accessibilityRole="button"
           accessibilityLabel={`${hero.name}, view details`}
         >
-          <ProductVisual product={hero} height={224} radius={16} />
-          <View style={styles.heroBody}>
-            <View style={styles.flex}>
-              <T variant="title">{hero.name}</T>
-              <T variant="body" muted numberOfLines={2} style={styles.heroBlurb}>
-                {hero.blurb}
-              </T>
-              <Price product={hero} variant="heading" />
-            </View>
-          </View>
-          <Button
-            isDark={shop.darkMode}
-            accessibilityLabel={`Shop the ${hero.name}`}
-            variant="filled"
-            onPress={() => router.push(`/templates/shop/product/${hero.id}`)}
-            style={styles.heroButton}
-          >
-            Shop now
-          </Button>
-        </Card>
+          <ProductVisual product={hero} height={280} radius={20} showBadge />
+        </Pressable>
+        <View style={styles.heroBody}>
+          <T variant="title">{hero.name}</T>
+          <T variant="body" muted numberOfLines={2} style={styles.heroBlurb}>
+            {hero.blurb}
+          </T>
+          <Price product={hero} variant="heading" />
+        </View>
+        <Button
+          isDark={shop.darkMode}
+          accessibilityLabel={`Shop the ${hero.name}`}
+          variant="filled"
+          tint={accentColor(shop.backdrop)}
+          onPress={() => router.push(`/templates/shop/product/${hero.id}`)}
+          style={styles.heroButton}
+        >
+          Shop the {hero.name}
+        </Button>
       </View>
 
-      {/* Also featured — horizontal row */}
+      {/* Also featured — horizontal row of open tiles */}
       <View>
         <SectionTitle>Also featured</SectionTitle>
         <ScrollView
@@ -104,7 +109,7 @@ export default function HomeScreen() {
           {featured
             .filter((p) => p.id !== hero.id)
             .map((product) => (
-              <ProductCard key={product.id} product={product} width={168} />
+              <ProductTile key={product.id} product={product} width={168} />
             ))}
         </ScrollView>
       </View>
@@ -133,7 +138,7 @@ export default function HomeScreen() {
           {rows.map((pair, i) => (
             <View key={i} style={styles.gridRow}>
               {pair.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductTile key={product.id} product={product} />
               ))}
               {pair.length === 1 ? <View style={styles.flex} /> : null}
             </View>
@@ -159,22 +164,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 112,
     paddingBottom: 128,
-    gap: 24,
+    gap: 32,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
   },
-  headerText: { flex: 1 },
+  headerText: { flex: 1, gap: 2 },
   flex: { flex: 1 },
-  searchField: { borderRadius: 12 },
-  heroBody: { marginTop: 12 },
-  heroBlurb: { marginTop: 4, marginBottom: 8 },
-  heroButton: { marginTop: 12 },
-  featuredRow: { gap: 12, paddingRight: 4 },
-  chipRow: { gap: 8, paddingBottom: 12, paddingRight: 4 },
-  grid: { gap: 12 },
-  gridRow: { flexDirection: "row", gap: 12 },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+  },
+  heroBody: { marginTop: 16, gap: 6 },
+  heroBlurb: { lineHeight: 22 },
+  heroButton: { marginTop: 16, alignSelf: "stretch" },
+  featuredRow: { gap: 16, paddingRight: 4 },
+  chipRow: { gap: 8, paddingBottom: 16, paddingRight: 4 },
+  grid: { gap: 24 },
+  gridRow: { flexDirection: "row", gap: 16 },
   foot: { textAlign: "center" },
 });

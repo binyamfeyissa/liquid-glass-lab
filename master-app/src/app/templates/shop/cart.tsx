@@ -1,19 +1,24 @@
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
-import { Button, Field, Input, Stepper } from "glacia-native";
+import { Button, Field, Input, Progress, Stepper } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import ShoppingBag01Icon from "@hugeicons/core-free-icons/ShoppingBag01Icon";
 
 import { useShop, FREE_SHIPPING_OVER, type CartLine } from "./state";
 import { productById } from "./data";
 import {
+  EmptyState,
   Figure,
-  ListCard,
+  OpenList,
   ProductVisual,
   RowSeparator,
   SectionTitle,
   T,
+  accentColor,
   money,
 } from "./ui";
+import { colors as libColors } from "glacia-native";
 
 function CartRow({ line }: { line: CartLine }) {
   const shop = useShop();
@@ -21,10 +26,10 @@ function CartRow({ line }: { line: CartLine }) {
   return (
     <View style={styles.row}>
       <View style={styles.thumb}>
-        <ProductVisual product={product} finish={line.finish} height={56} radius={10} />
+        <ProductVisual product={product} finish={line.finish} height={72} radius={12} />
       </View>
       <View style={styles.flex}>
-        <T variant="body" numberOfLines={1}>
+        <T variant="body" numberOfLines={2}>
           {product.name}
         </T>
         <T variant="caption" muted>
@@ -64,6 +69,8 @@ export default function CartScreen() {
   const shipping = shop.shippingFor(afterDiscount);
   const total = afterDiscount + shipping;
   const awayFromFree = FREE_SHIPPING_OVER - afterDiscount;
+  const freeShipProgress = Math.min(100, Math.max(0, (afterDiscount / FREE_SHIPPING_OVER) * 100));
+  const muted = shop.darkMode ? libColors.dark.muted : libColors.light.muted;
 
   const applyPromo = () => {
     if (!promoInput.trim()) {
@@ -100,56 +107,65 @@ export default function CartScreen() {
       </View>
 
       {shop.cart.length === 0 ? (
-        <ListCard>
-          <View style={styles.empty}>
-            <T variant="heading">Your cart is empty</T>
-            <T variant="body" muted>
-              Add a piece from the shop and it will show up here
-            </T>
-            <Button
-              isDark={shop.darkMode}
-              accessibilityLabel="Browse products"
-              variant="filled"
-              onPress={() => router.replace("/templates/shop/(tabs)/shop")}
-            >
-              Browse products
-            </Button>
-          </View>
-        </ListCard>
+        <EmptyState
+          icon={<HugeiconsIcon icon={ShoppingBag01Icon} size={28} color={muted} />}
+          title="Your cart is empty"
+          body="Add a piece from the shop and it will show up here"
+        >
+          <Button
+            isDark={shop.darkMode}
+            accessibilityLabel="Browse products"
+            variant="filled"
+            tint={accentColor(shop.backdrop)}
+            onPress={() => router.replace("/templates/shop/(tabs)/shop")}
+          >
+            Browse products
+          </Button>
+        </EmptyState>
       ) : (
         <>
-          <ListCard>
-            {shop.cart.map((line, i) => (
-              <React.Fragment key={line.key}>
-                {i > 0 ? <RowSeparator /> : null}
-                <CartRow line={line} />
-              </React.Fragment>
+          <OpenList>
+            {shop.cart.map((line) => (
+              <CartRow key={line.key} line={line} />
             ))}
-          </ListCard>
+          </OpenList>
+
+          {/* Free-shipping progress */}
+          <View>
+            <Progress
+              value={freeShipProgress}
+              tint={accentColor(shop.backdrop)}
+              accessibilityLabel="Progress towards free shipping"
+              isDark={shop.darkMode}
+            />
+            <T variant="caption" muted style={styles.shipNote}>
+              {shipping === 0
+                ? "Free shipping unlocked"
+                : `Add ${money(awayFromFree)} more for free shipping`}
+            </T>
+          </View>
 
           {/* Promo code */}
           <View>
             <SectionTitle>Promo code</SectionTitle>
             {shop.promoCode ? (
-              <ListCard>
-                <View style={styles.promoApplied}>
-                  <View style={styles.flex}>
-                    <T variant="body">{shop.promoCode} applied</T>
-                    <T variant="caption" muted>
-                      10% off your subtotal — {money(shop.promoDiscount)} saved
-                    </T>
-                  </View>
-                  <Button
-                    isDark={shop.darkMode}
-                    accessibilityLabel="Remove promo code"
-                    variant="ghost"
-                    size="sm"
-                    onPress={shop.removePromo}
-                  >
-                    Remove
-                  </Button>
+              <View style={styles.promoApplied}>
+                <View style={styles.flex}>
+                  <T variant="body">{shop.promoCode} applied</T>
+                  <T variant="caption" muted>
+                    10% off your subtotal — {money(shop.promoDiscount)} saved
+                  </T>
                 </View>
-              </ListCard>
+                <Button
+                  isDark={shop.darkMode}
+                  accessibilityLabel="Remove promo code"
+                  variant="ghost"
+                  size="sm"
+                  onPress={shop.removePromo}
+                >
+                  Remove
+                </Button>
+              </View>
             ) : (
               <View style={styles.promoRow}>
                 <View style={styles.flex}>
@@ -173,41 +189,34 @@ export default function CartScreen() {
             )}
           </View>
 
-          {/* Totals */}
+          {/* Totals — an open receipt, nothing hidden */}
           <View>
             <SectionTitle>Summary</SectionTitle>
-            <ListCard>
-              <View style={styles.summary}>
-                <View style={styles.summaryRow}>
-                  <T variant="body" muted>Subtotal</T>
-                  <Figure value={shop.cartSubtotal} />
-                </View>
-                {shop.promoDiscount > 0 ? (
-                  <View style={styles.summaryRow}>
-                    <T variant="body" muted>Discount (GLASS10)</T>
-                    <Figure value={-shop.promoDiscount} />
-                  </View>
-                ) : null}
-                <View style={styles.summaryRow}>
-                  <T variant="body" muted>Shipping</T>
-                  {shipping === 0 ? (
-                    <T variant="body">Free</T>
-                  ) : (
-                    <Figure value={shipping} />
-                  )}
-                </View>
-                {shipping > 0 ? (
-                  <T variant="caption" muted>
-                    Add {money(awayFromFree)} more for free shipping
-                  </T>
-                ) : null}
-                <RowSeparator />
-                <View style={styles.summaryRow}>
-                  <T variant="heading">Total</T>
-                  <Figure value={total} variant="heading" />
-                </View>
+            <View style={styles.summary}>
+              <View style={styles.summaryRow}>
+                <T variant="body" muted>Subtotal</T>
+                <Figure value={shop.cartSubtotal} />
               </View>
-            </ListCard>
+              {shop.promoDiscount > 0 ? (
+                <View style={styles.summaryRow}>
+                  <T variant="body" muted>Discount (GLASS10)</T>
+                  <Figure value={-shop.promoDiscount} />
+                </View>
+              ) : null}
+              <View style={styles.summaryRow}>
+                <T variant="body" muted>Shipping</T>
+                {shipping === 0 ? (
+                  <T variant="body">Free</T>
+                ) : (
+                  <Figure value={shipping} />
+                )}
+              </View>
+              <RowSeparator />
+              <View style={styles.summaryRow}>
+                <T variant="heading">Total</T>
+                <Figure value={total} variant="heading" />
+              </View>
+            </View>
           </View>
 
           <Button
@@ -215,6 +224,7 @@ export default function CartScreen() {
             accessibilityLabel="Go to checkout"
             variant="filled"
             size="lg"
+            tint={accentColor(shop.backdrop)}
             onPress={() => router.push("/templates/shop/checkout")}
           >{`Checkout · ${money(total)}`}</Button>
           <Button
@@ -237,7 +247,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 56,
     paddingBottom: 28,
-    gap: 20,
+    gap: 24,
   },
   topBar: {
     flexDirection: "row",
@@ -246,21 +256,20 @@ const styles = StyleSheet.create({
   },
   spacer: { width: 64 },
   flex: { flex: 1 },
-  empty: { padding: 16, gap: 10, alignItems: "flex-start" },
   row: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
-  thumb: { width: 72 },
+  thumb: { width: 88 },
   rowControls: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     marginTop: 8,
   },
+  shipNote: { marginTop: 8 },
   promoRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -270,15 +279,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 4,
   },
-  summary: { paddingVertical: 8, gap: 4 },
+  summary: { gap: 4 },
   summaryRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 8,
-    paddingHorizontal: 16,
+    gap: 12,
   },
 });
