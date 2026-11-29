@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Card, Field, Input, Select, Textarea } from "glacia-native";
+import { Button, Field, Input, Select, Textarea } from "glacia-native";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import CheckmarkCircle01Icon from "@hugeicons/core-free-icons/CheckmarkCircle01Icon";
 
 import { useJobs } from "../state";
-import { CompanyTile, ListCard, Screen, SectionTitle, T } from "../ui";
+import { CompanyTile, EmptyMark, Ruled, Screen, SectionTitle, T, chromeColors } from "../ui";
 import { RESUMES, salaryLabel } from "../data";
 
 type Step = "form" | "review" | "done";
@@ -12,6 +14,7 @@ const NOTE_LIMIT = 600;
 
 export default function ApplyScreen() {
   const jobs = useJobs();
+  const chrome = chromeColors(jobs.backdrop);
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = id ? jobs.jobById(id) : undefined;
 
@@ -30,6 +33,7 @@ export default function ApplyScreen() {
           isDark={jobs.darkMode}
           accessibilityLabel="Back to jobs"
           variant="filled"
+          tint={chrome.accent}
           onPress={() => router.replace("/templates/jobs/(tabs)")}
         >
           Back to jobs
@@ -67,16 +71,24 @@ export default function ApplyScreen() {
   if (existing && step === "form") {
     return (
       <Screen title="Already applied" subtitle={`You applied to ${job.title} at ${job.company}`}>
-        <Card isDark={jobs.darkMode} padding={20} contentStyle={styles.centerCard}>
-          <T variant="heading">Status: {existing.status}</T>
+        <View style={styles.hero}>
+          <EmptyMark>
+            <HugeiconsIcon
+              icon={CheckmarkCircle01Icon}
+              size={28}
+              color={chrome.accent}
+            />
+          </EmptyMark>
+          <T variant="heading" style={styles.centerText}>Status: {existing.status}</T>
           <T variant="body" muted style={styles.centerText}>
             {existing.appliedLabel} · Follow its progress on the application timeline
           </T>
-        </Card>
+        </View>
         <Button
           isDark={jobs.darkMode}
           accessibilityLabel="View your application"
           variant="filled"
+          tint={chrome.accent}
           onPress={() => router.replace(`/templates/jobs/application/${existing.id}`)}
         >
           View application
@@ -91,19 +103,27 @@ export default function ApplyScreen() {
   if (step === "done") {
     return (
       <Screen title="Application sent" subtitle="What happens next">
-        <Card isDark={jobs.darkMode} padding={20} contentStyle={styles.centerCard}>
-          <T variant="heading">
+        <View style={styles.hero}>
+          <EmptyMark>
+            <HugeiconsIcon
+              icon={CheckmarkCircle01Icon}
+              size={28}
+              color={chrome.accent}
+            />
+          </EmptyMark>
+          <T variant="heading" style={styles.centerText}>
             Applied to {job.title}
           </T>
           <T variant="body" muted style={styles.centerText}>
             Your application is in the Applications tab at status Applied — the
             timeline there tracks it from here
           </T>
-        </Card>
+        </View>
         <Button
           isDark={jobs.darkMode}
           accessibilityLabel="View my application"
           variant="filled"
+          tint={chrome.accent}
           onPress={() =>
             applicationId
               ? router.replace(`/templates/jobs/application/${applicationId}`)
@@ -127,44 +147,42 @@ export default function ApplyScreen() {
   if (step === "review") {
     return (
       <Screen title="Review and send" subtitle="One last look before it goes to the hiring team">
-        <ListCard>
-          <View style={styles.reviewBody}>
-            <View style={styles.reviewHead}>
-              <CompanyTile company={job.company} size={44} />
-              <View style={styles.reviewHeadText}>
-                <T variant="body" style={styles.bold}>
-                  {job.title}
-                </T>
-                <T variant="caption" muted>
-                  {job.company} · {salaryLabel(job)}
-                </T>
-              </View>
-            </View>
-            <View style={styles.reviewRow}>
+        <Ruled>
+          <View style={styles.reviewHead}>
+            <CompanyTile company={job.company} size={44} />
+            <View style={styles.reviewHeadText}>
+              <T variant="body" style={styles.bold}>
+                {job.title}
+              </T>
               <T variant="caption" muted>
-                Applying as
-              </T>
-              <T variant="body">
-                {name.trim()} · {email.trim()}
-              </T>
-            </View>
-            <View style={styles.reviewRow}>
-              <T variant="caption" muted>
-                Resume
-              </T>
-              <T variant="body">{resume}</T>
-            </View>
-            <View style={styles.reviewRow}>
-              <T variant="caption" muted>
-                Cover note
-              </T>
-              <T variant="body">
-                {note.trim() ? note.trim() : "No cover note"}
+                {job.company} · {salaryLabel(job)}
               </T>
             </View>
           </View>
-        </ListCard>
-        <Button accessibilityLabel="Submit application" variant="filled" onPress={submit} isDark={jobs.darkMode}>
+          <View style={styles.reviewRow}>
+            <T variant="caption" muted>
+              Applying as
+            </T>
+            <T variant="body">
+              {name.trim()} · {email.trim()}
+            </T>
+          </View>
+          <View style={styles.reviewRow}>
+            <T variant="caption" muted>
+              Resume
+            </T>
+            <T variant="body">{resume}</T>
+          </View>
+          <View style={styles.reviewRow}>
+            <T variant="caption" muted>
+              Cover note
+            </T>
+            <T variant="body">
+              {note.trim() ? note.trim() : "No cover note"}
+            </T>
+          </View>
+        </Ruled>
+        <Button accessibilityLabel="Submit application" variant="filled" tint={chrome.accent} onPress={submit} isDark={jobs.darkMode}>
           Submit application
         </Button>
         <Button
@@ -236,6 +254,7 @@ export default function ApplyScreen() {
         isDark={jobs.darkMode}
         accessibilityLabel="Review application"
         variant="filled"
+        tint={chrome.accent}
         onPress={() => {
           if (validate()) setStep("review");
         }}
@@ -250,18 +269,15 @@ export default function ApplyScreen() {
 }
 
 const styles = StyleSheet.create({
-  centerCard: { alignItems: "center", gap: 8 },
+  hero: { alignItems: "center", gap: 12 },
   centerText: { textAlign: "center" },
-  reviewBody: {
-    padding: 16,
-    gap: 16,
-  },
   reviewHead: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    paddingVertical: 4,
   },
   reviewHeadText: { flex: 1, gap: 4 },
-  reviewRow: { gap: 4 },
+  reviewRow: { gap: 4, paddingVertical: 12 },
   bold: { fontWeight: "600" },
 });

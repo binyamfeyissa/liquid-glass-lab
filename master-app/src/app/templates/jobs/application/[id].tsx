@@ -1,14 +1,14 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Card } from "glacia-native";
+import { Button } from "glacia-native";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import { STAGES, useJobs, type ApplicationStatus } from "../state";
 import {
   CompanyTile,
   Figure,
-  ListCard,
+  Ruled,
   Screen,
   SectionTitle,
   StatusText,
@@ -39,6 +39,7 @@ export default function ApplicationDetailScreen() {
           isDark={jobs.darkMode}
           accessibilityLabel="Back to applications"
           variant="filled"
+          tint={chromeColors(jobs.backdrop).accent}
           onPress={() => router.replace("/templates/jobs/(tabs)/applications")}
         >
           Back to applications
@@ -54,8 +55,8 @@ export default function ApplicationDetailScreen() {
 
   return (
     <Screen title={job.title} subtitle={`${job.company} · ${application.appliedLabel}`}>
-      {/* Header */}
-      <Card isDark={jobs.darkMode} padding={20} contentStyle={styles.headerCard}>
+      {/* Header — open hero, status as dot + word */}
+      <View style={styles.hero}>
         <View style={styles.headerRow}>
           <CompanyTile company={job.company} size={54} />
           <View style={styles.headerText}>
@@ -69,107 +70,108 @@ export default function ApplicationDetailScreen() {
           </View>
           <StatusText status={application.status} />
         </View>
-      </Card>
+      </View>
 
-      {/* Timeline */}
+      {/* Timeline — open, dots on a rail. The library has no stage/step
+       *  indicator, so this stays a template-local composition. */}
       <View>
         <SectionTitle>Timeline</SectionTitle>
-        <ListCard>
-          <View style={styles.timeline}>
-            {STAGES.map((stage, i) => {
-              const done = i < reached || (!closed && i === reached);
-              const isCurrent = !closed && i === reached;
-              const pending = i > reached;
-              const note = application.stageNotes[stage];
-              return (
-                <View key={stage} style={styles.stepRow}>
-                  <View style={styles.stepRail}>
+        <View style={styles.timeline}>
+          {STAGES.map((stage, i) => {
+            const done = i < reached || (!closed && i === reached);
+            const isCurrent = !closed && i === reached;
+            const pending = i > reached;
+            const note = application.stageNotes[stage];
+            return (
+              <View key={stage} style={styles.stepRow}>
+                <View style={styles.stepRail}>
+                  <View
+                    style={[
+                      styles.dot,
+                      { backgroundColor: chrome.fill },
+                      done && { backgroundColor: chrome.accent },
+                      isCurrent && {
+                        backgroundColor: "transparent",
+                        borderWidth: 2,
+                        borderColor: chrome.accent,
+                      },
+                    ]}
+                  >
+                    <Figure
+                      variant="caption"
+                      muted={pending}
+                      style={
+                        done
+                          ? { color: onAccent }
+                          : isCurrent
+                            ? { color: chrome.accent }
+                            : undefined
+                      }
+                    >
+                      {i + 1}
+                    </Figure>
+                  </View>
+                  {i < STAGES.length - 1 ? (
                     <View
                       style={[
-                        styles.dot,
-                        { backgroundColor: chrome.fill },
-                        done && { backgroundColor: chrome.accent },
-                        isCurrent && {
-                          backgroundColor: "transparent",
-                          borderWidth: 2,
-                          borderColor: chrome.accent,
-                        },
+                        styles.line,
+                        { backgroundColor: chrome.hairline },
+                        i < reached && { backgroundColor: chrome.accent },
                       ]}
-                    >
-                      <Figure
-                        variant="caption"
-                        muted={pending}
-                        style={
-                          done
-                            ? { color: onAccent }
-                            : isCurrent
-                              ? { color: chrome.accent }
-                              : undefined
-                        }
-                      >
-                        {i + 1}
-                      </Figure>
-                    </View>
-                    {i < STAGES.length - 1 ? (
-                      <View
-                        style={[
-                          styles.line,
-                          { backgroundColor: chrome.hairline },
-                          i < reached && { backgroundColor: chrome.accent },
-                        ]}
-                      />
-                    ) : null}
-                  </View>
-                  <View style={styles.stepText}>
-                    <T variant="body" style={isCurrent ? styles.stepCurrent : undefined}>
-                      {stage}
-                      {isCurrent ? " · current stage" : ""}
-                    </T>
-                    {note ? (
-                      <T variant="caption" muted>
-                        {note}
-                      </T>
-                    ) : pending ? (
-                      <T variant="caption" muted>
-                        Not reached yet
-                      </T>
-                    ) : null}
-                  </View>
-                </View>
-              );
-            })}
-
-            {closed ? (
-              <View style={styles.stepRow}>
-                <View style={styles.stepRail}>
-                  <View style={[styles.dot, { backgroundColor: chrome.neg }]}>
-                    <HugeiconsIcon icon={Cancel01Icon} size={12} color={onAccent} />
-                  </View>
+                    />
+                  ) : null}
                 </View>
                 <View style={styles.stepText}>
-                  <T variant="body">Closed</T>
-                  {application.stageNotes.Closed ? (
+                  <T variant="body" style={isCurrent ? styles.stepCurrent : undefined}>
+                    {stage}
+                    {isCurrent ? " · current stage" : ""}
+                  </T>
+                  {note ? (
                     <T variant="caption" muted>
-                      {application.stageNotes.Closed}
+                      {note}
+                    </T>
+                  ) : pending ? (
+                    <T variant="caption" muted>
+                      Not reached yet
                     </T>
                   ) : null}
                 </View>
               </View>
-            ) : null}
-          </View>
-        </ListCard>
+            );
+          })}
+
+          {closed ? (
+            <View style={styles.stepRow}>
+              <View style={styles.stepRail}>
+                <View style={[styles.dot, { backgroundColor: chrome.neg }]}>
+                  <HugeiconsIcon icon={Cancel01Icon} size={12} color={onAccent} />
+                </View>
+              </View>
+              <View style={styles.stepText}>
+                <T variant="body">Closed</T>
+                {application.stageNotes.Closed ? (
+                  <T variant="caption" muted>
+                    {application.stageNotes.Closed}
+                  </T>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+        </View>
       </View>
 
       {/* What was sent */}
       <View>
         <SectionTitle>What you sent</SectionTitle>
-        <ListCard>
-          <View style={styles.sentBody}>
+        <Ruled>
+          <View style={styles.sentRow}>
             <T variant="caption" muted>
               Resume
             </T>
             <T variant="body">{application.resume}</T>
-            <T variant="caption" muted style={styles.sentLabel}>
+          </View>
+          <View style={styles.sentRow}>
+            <T variant="caption" muted>
               Cover note
             </T>
             <T variant="body">
@@ -178,7 +180,7 @@ export default function ApplicationDetailScreen() {
                 : "No cover note was included"}
             </T>
           </View>
-        </ListCard>
+        </Ruled>
       </View>
 
       <Button
@@ -202,7 +204,9 @@ export default function ApplicationDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerCard: { gap: 12 },
+  hero: {
+    gap: 12,
+  },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -210,7 +214,6 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1, gap: 4 },
   timeline: {
-    padding: 16,
     gap: 4,
   },
   stepRow: {
@@ -239,9 +242,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   stepCurrent: { fontWeight: "600" },
-  sentBody: {
-    padding: 16,
+  sentRow: {
     gap: 4,
+    paddingVertical: 12,
   },
-  sentLabel: { marginTop: 12 },
 });

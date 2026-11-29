@@ -4,13 +4,21 @@ import { router } from "expo-router";
 import { Avatar, Button, Chip, Field, Input } from "glacia-native";
 
 import { useJobs } from "../state";
-import { Figure, JobCard, ListCard, RowSeparator, SectionTitle, T } from "../ui";
+import {
+  Figure,
+  JobCard,
+  Ruled,
+  SectionTitle,
+  T,
+  chromeColors,
+} from "../ui";
 import { CATEGORIES, USER_IMAGE, matchScore, type Category } from "../data";
 
 type Filter = Category | "All";
 
 export default function HomeScreen() {
   const jobs = useJobs();
+  const chrome = chromeColors(jobs.backdrop);
   const [filter, setFilter] = useState<Filter>("All");
   const [draftQuery, setDraftQuery] = useState("");
 
@@ -49,14 +57,19 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header — the candidate, not a greeting */}
-      <View style={styles.header}>
-        <Avatar name={jobs.profile.name} source={USER_IMAGE} size="lg" isDark={jobs.darkMode} />
-        <View style={styles.headerText}>
-          <T variant="heading">{jobs.profile.name}</T>
-          <T variant="caption" muted>
-            {jobs.profile.title} · {jobs.profile.location}
-          </T>
+      {/* Masthead — the brand, then the candidate */}
+      <View>
+        <T variant="label" style={{ color: chrome.accent }}>
+          Northbound
+        </T>
+        <View style={styles.header}>
+          <Avatar name={jobs.profile.name} source={USER_IMAGE} size="lg" isDark={jobs.darkMode} />
+          <View style={styles.headerText}>
+            <T variant="heading">{jobs.profile.name}</T>
+            <T variant="caption" muted>
+              {jobs.profile.title} · {jobs.profile.location}
+            </T>
+          </View>
         </View>
       </View>
 
@@ -74,29 +87,33 @@ export default function HomeScreen() {
               returnKeyType="search"
             />
           </View>
-          <Button accessibilityLabel="Run search" variant="filled" onPress={submitSearch} isDark={jobs.darkMode}>
+          <Button
+            accessibilityLabel="Run search"
+            variant="filled"
+            tint={chrome.accent}
+            onPress={submitSearch}
+            isDark={jobs.darkMode}
+          >
             Search
           </Button>
         </View>
       </Field>
 
-      {/* The ledger line — counts as quiet rows, figures in mono */}
-      <ListCard>
+      {/* The ledger line — counts as quiet ruled rows, figures in mono */}
+      <Ruled>
         <View style={styles.statRow}>
           <T variant="body">Saved jobs</T>
           <Figure variant="body">{jobs.savedIds.length}</Figure>
         </View>
-        <RowSeparator />
         <View style={styles.statRow}>
           <T variant="body">Applications</T>
           <Figure variant="body">{jobs.applications.length}</Figure>
         </View>
-        <RowSeparator />
         <View style={styles.statRow}>
           <T variant="body">Profile skills</T>
           <Figure variant="body">{jobs.profile.skills.length}</Figure>
         </View>
-      </ListCard>
+      </Ruled>
 
       {/* Recommended for you */}
       <View>
@@ -104,11 +121,11 @@ export default function HomeScreen() {
         <T variant="caption" muted style={styles.note}>
           Ranked by skill overlap with your profile
         </T>
-        <View style={styles.list}>
+        <Ruled>
           {recommended.map((job) => (
             <JobCard key={job.id} job={job} />
           ))}
-        </View>
+        </Ruled>
       </View>
 
       {/* Browse by category */}
@@ -129,16 +146,16 @@ export default function HomeScreen() {
             />
           ))}
         </ScrollView>
-        <View style={styles.list}>
+        <Ruled>
           {browse.map((job) => (
             <JobCard key={job.id} job={job} />
           ))}
-          {browse.length === 0 ? (
-            <T variant="body" muted>
-              No jobs in this category yet.
-            </T>
-          ) : null}
-        </View>
+        </Ruled>
+        {browse.length === 0 ? (
+          <T variant="body" muted>
+            No jobs in this category yet.
+          </T>
+        ) : null}
       </View>
 
       <T variant="caption" muted style={styles.foot}>
@@ -155,12 +172,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 112,
     paddingBottom: 128,
-    gap: 24,
+    gap: 28,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    marginTop: 12,
   },
   headerText: { flex: 1, gap: 4 },
   searchRow: {
@@ -174,17 +192,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 12,
-    paddingHorizontal: 16,
   },
   note: {
     marginLeft: 4,
-    marginBottom: 12,
+    marginBottom: 4,
   },
   chips: {
     gap: 8,
     paddingRight: 4,
     marginBottom: 12,
   },
-  list: { gap: 12 },
   foot: { textAlign: "center" },
 });
