@@ -4,9 +4,13 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import ChevronLeftIcon from "@hugeicons/core-free-icons/ChevronLeftIcon";
 import FavouriteIcon from "@hugeicons/core-free-icons/FavouriteIcon";
+import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import Notification01Icon from "@hugeicons/core-free-icons/Notification01Icon";
 import PlusSignIcon from "@hugeicons/core-free-icons/PlusSignIcon";
+import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import Share01Icon from "@hugeicons/core-free-icons/Share01Icon";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
+import UserIcon from "@hugeicons/core-free-icons/UserIcon";
 import {
   colors,
   Accordion,
@@ -1092,10 +1096,38 @@ function TabBarDemo() {
       <TabBar
         isDark={isDark}
         items={[
-          { id: "home", label: "Home" },
-          { id: "search", label: "Search" },
-          { id: "alerts", label: "Alerts" },
-          { id: "me", label: "Profile" },
+          {
+            id: "home",
+            label: "Home",
+            icon: ({ color, size }) => (
+              <HugeiconsIcon icon={Home01Icon} color={color} size={size} />
+            ),
+          },
+          {
+            id: "search",
+            label: "Search",
+            icon: ({ color, size }) => (
+              <HugeiconsIcon icon={Search01Icon} color={color} size={size} />
+            ),
+          },
+          {
+            id: "alerts",
+            label: "Alerts",
+            icon: ({ color, size }) => (
+              <HugeiconsIcon
+                icon={Notification01Icon}
+                color={color}
+                size={size}
+              />
+            ),
+          },
+          {
+            id: "me",
+            label: "Profile",
+            icon: ({ color, size }) => (
+              <HugeiconsIcon icon={UserIcon} color={color} size={size} />
+            ),
+          },
         ]}
         activeId={active}
         onTabChange={setActive}
