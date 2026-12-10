@@ -176,8 +176,9 @@ jobs:
     environment:
       CI: "true"
       EXPO_NO_TELEMETRY: "1"
-      NODE_OPTIONS: --max-old-space-size=4096
-      GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=1g
+      NODE_OPTIONS: --max-old-space-size=2048
+      GRADLE_OPTS: -Xmx3g -XX:MaxMetaspaceSize=768m
+      CMAKE_BUILD_PARALLEL_LEVEL: "2"
     steps:
       - checkout
 
@@ -250,7 +251,7 @@ jobs:
             set -uo pipefail
             cd android
             : > ../gradle-assemble-release.log
-            ./gradlew assembleRelease --no-daemon 2>&1 | tee -a ../gradle-assemble-release.log
+            ./gradlew assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.caching=true 2>&1 | tee -a ../gradle-assemble-release.log
             STATUS=${PIPESTATUS[0]}
             if [ "$STATUS" -ne 0 ]; then
               echo ""
