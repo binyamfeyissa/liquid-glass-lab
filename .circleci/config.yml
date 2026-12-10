@@ -247,6 +247,7 @@ jobs:
       - run:
           name: Build release APK (embedded bundle, debug-key signed)
           working_directory: master-app
+          no_output_timeout: 60m
           command: |
             set -uo pipefail
             cd android
