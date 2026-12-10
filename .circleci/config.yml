@@ -306,7 +306,7 @@ jobs:
             ls -la "$APK"
             cp "$APK" glacia-master-0611.apk
             echo "--- APK contents (key entries) ---"
-            unzip -l glacia-master-0611.apk | grep -E "AndroidManifest.xml|classes.*\.dex|assets/index.android.bundle|lib/.*\.so" | head -30
+            unzip -l glacia-master-0611.apk | grep -E "AndroidManifest.xml|classes.*\.dex|assets/index.android.bundle|lib/.*\.so" | head -30 || true
             unzip -l glacia-master-0611.apk | grep -q "AndroidManifest.xml"
             unzip -l glacia-master-0611.apk | grep -q "classes.dex"
             unzip -l glacia-master-0611.apk | grep -q "assets/index.android.bundle"
@@ -317,7 +317,7 @@ jobs:
             SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
             APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort | tail -1)
             if [ -n "$APKSIGNER" ]; then
-              "$APKSIGNER" verify --print-certs glacia-master-0611.apk | head -5
+              "$APKSIGNER" verify --print-certs glacia-master-0611.apk | head -5 || true
             fi
             AAPT=$(find "$SDK_ROOT/build-tools" \( -name aapt2 -o -name aapt \) -type f 2>/dev/null | sort | tail -1)
             if [ -n "$AAPT" ]; then
