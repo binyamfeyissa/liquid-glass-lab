@@ -7,14 +7,12 @@
 #
 # Free tier: 30,000 credits/month = 150 macOS minutes/month on
 # m4pro.medium (200 credits/min). A 10-min iOS build burns ~2,000
-# credits, so builds are ON DEMAND: a plain push runs nothing.
-# Trigger via the API with the `action` pipeline parameter:
-#   action=ios      -> unsigned .ipa only
-#   action=android  -> .apk only (Linux, cheap)
-#   action=both     -> both
-# e.g. POST /project/<slug>/pipeline
-#        {"branch":"main","parameters":{"action":"android"}}
-# Artifacts appear under each job's Artifacts tab.
+# credits, so builds are ON DEMAND: each workflow starts with an
+# approval hold. A plain push burns nothing; approve the iOS and/or
+# Android hold in the CircleCI UI (or via the workflow approve API)
+# to run that build. (The trigger-pipeline API is not supported for
+# this GitHub App project, hence approval holds instead of pipeline
+# parameters.) Artifacts appear under each job's Artifacts tab.
 #
 # Adapted from the proven Codemagic workflow master-app-ios-unsigned
 # (codemagic.yaml): same prebuild, same Metal Toolchain step, same
@@ -24,12 +22,6 @@
 # used Xcode 26); 26.2.0/26.3.0 are deprecated/removed on CircleCI.
 
 version: 2.1
-
-parameters:
-  action:
-    type: enum
-    enum: [none, ios, android, both]
-    default: none
 
 jobs:
   build-unsigned-ipa:
@@ -325,23 +317,29 @@ jobs:
 
 workflows:
   build:
-    when:
-      or:
-        - equal: [<< pipeline.parameters.action >>, ios]
-        - equal: [<< pipeline.parameters.action >>, both]
     jobs:
+      - hold-ios:
+          type: approval
+          filters:
+            branches:
+              only: main
       - build-unsigned-ipa:
+          requires:
+            - hold-ios
           filters:
             branches:
               only: main
 
   build-android:
-    when:
-      or:
-        - equal: [<< pipeline.parameters.action >>, android]
-        - equal: [<< pipeline.parameters.action >>, both]
     jobs:
+      - hold-android:
+          type: approval
+          filters:
+            branches:
+              only: main
       - build-android-apk:
+          requires:
+            - hold-android
           filters:
             branches:
               only: main
