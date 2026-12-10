@@ -1,18 +1,20 @@
-# CircleCI — Glacia Master unsigned iOS .ipa (free tier)
+# CircleCI — Glacia Master unsigned iOS .ipa + Android .apk (free tier)
 #
 # Builds the master app (Expo SDK 58, all 24 redesigned templates +
 # Components section) into an UNSIGNED .ipa for sideloading via
-# Sideloadly, the same artifact Codemagic used to produce.
+# Sideloadly, and/or an installable release .apk (debug-key signed,
+# JS bundle embedded) for Android sideloading.
 #
 # Free tier: 30,000 credits/month = 150 macOS minutes/month on
-# m4pro.medium (200 credits/min). A 10-min build burns ~2,000 credits.
-# The workflow runs ONLY on main, so a build happens only when main
-# moves — no per-push burn on feature branches.
-#
-# Setup (owner's step, once): sign up free at circleci.com (GitHub
-# login, no card), Set Up Project -> GitHub -> liquid-glass-lab.
-# Then Trigger Pipeline on main, or push any commit to main.
-# The .ipa appears under the job's Artifacts tab.
+# m4pro.medium (200 credits/min). A 10-min iOS build burns ~2,000
+# credits, so builds are ON DEMAND: a plain push runs nothing.
+# Trigger via the API with the `action` pipeline parameter:
+#   action=ios      -> unsigned .ipa only
+#   action=android  -> .apk only (Linux, cheap)
+#   action=both     -> both
+# e.g. POST /project/<slug>/pipeline
+#        {"branch":"main","parameters":{"action":"android"}}
+# Artifacts appear under each job's Artifacts tab.
 #
 # Adapted from the proven Codemagic workflow master-app-ios-unsigned
 # (codemagic.yaml): same prebuild, same Metal Toolchain step, same
@@ -22,6 +24,12 @@
 # used Xcode 26); 26.2.0/26.3.0 are deprecated/removed on CircleCI.
 
 version: 2.1
+
+parameters:
+  action:
+    type: enum
+    enum: [none, ios, android, both]
+    default: none
 
 jobs:
   build-unsigned-ipa:
@@ -169,10 +177,171 @@ jobs:
           path: master-app/xcodebuild-master-app-unsigned.log
           destination: xcodebuild-master-app-unsigned.log
 
+  build-android-apk:
+    docker:
+      - image: cimg/android:2026.11-node
+    resource_class: large
+    environment:
+      CI: "true"
+      EXPO_NO_TELEMETRY: "1"
+      NODE_OPTIONS: --max-old-space-size=4096
+      GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=1g
+    steps:
+      - checkout
+
+      - run:
+          name: Select JDK 17/21 and show tool versions
+          command: |
+            set -e
+            for d in /usr/lib/jvm/*17* /usr/lib/jvm/*21*; do
+              if [ -d "$d" ]; then export JAVA_HOME="$d"; break; fi
+            done
+            if [ -n "${JAVA_HOME:-}" ]; then
+              export PATH="$JAVA_HOME/bin:$PATH"
+              echo "export JAVA_HOME=$JAVA_HOME" >> "$BASH_ENV"
+              echo "export PATH=$JAVA_HOME/bin:\$PATH" >> "$BASH_ENV"
+            fi
+            echo "JAVA_HOME=${JAVA_HOME:-<default>}"
+            java -version
+            node --version
+            npm --version
+            echo "ANDROID_HOME=${ANDROID_HOME:-} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+            NODE_MAJOR=$(node --version | sed 's/v\([0-9]*\).*/\1/')
+            if [ "$NODE_MAJOR" -lt 20 ]; then
+              echo "ERROR: Node $(node --version) is too old for Expo SDK 58 (needs 20+)."
+              exit 1
+            fi
+
+      - restore_cache:
+          keys:
+            - v1-npm-android-{{ checksum "master-app/package-lock.json" }}
+
+      - run:
+          name: Install JS dependencies
+          working_directory: master-app
+          command: |
+            set -euo pipefail
+            npm ci
+
+      - save_cache:
+          key: v1-npm-android-{{ checksum "master-app/package-lock.json" }}
+          paths:
+            - master-app/node_modules
+
+      - run:
+          name: Install Android SDK components (API 36, NDK 27.1)
+          command: |
+            set -euo pipefail
+            SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+            SDKMANAGER=$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -1)
+            echo "sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+      - run:
+          name: Generate the native Android project (Expo prebuild)
+          working_directory: master-app
+          command: |
+            set -euo pipefail
+            npx expo prebuild --platform android --no-install --non-interactive
+            grep -E "applicationId|versionCode|versionName" android/app/build.gradle || true
+            grep -E "reactNativeArchitectures|hermesEnabled|newArchEnabled" android/gradle.properties || true
+
+      - restore_cache:
+          keys:
+            - v1-gradle-android-{{ checksum "master-app/package-lock.json" }}
+
+      - run:
+          name: Build release APK (embedded bundle, debug-key signed)
+          working_directory: master-app
+          command: |
+            set -uo pipefail
+            cd android
+            : > ../gradle-assemble-release.log
+            ./gradlew assembleRelease --no-daemon 2>&1 | tee -a ../gradle-assemble-release.log
+            STATUS=${PIPESTATUS[0]}
+            if [ "$STATUS" -ne 0 ]; then
+              echo ""
+              echo "================ BUILD ERRORS (extracted) ================"
+              grep -n -B2 -A8 -E "FAILURE:|error:|What went wrong" ../gradle-assemble-release.log | tail -120
+              echo "=========================================================="
+              exit "$STATUS"
+            fi
+
+      - save_cache:
+          when: always
+          key: v1-gradle-android-{{ checksum "master-app/package-lock.json" }}
+          paths:
+            - ~/.gradle/caches
+            - ~/.gradle/wrapper
+
+      - run:
+          name: Verify and package the APK
+          working_directory: master-app
+          command: |
+            set -euo pipefail
+            APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
+            if [ -z "$APK" ]; then
+              echo "ERROR: no release APK produced."
+              find android/app/build/outputs -type f || true
+              exit 1
+            fi
+            echo "APK: $APK"
+            ls -la "$APK"
+            cp "$APK" glacia-master-0611.apk
+            echo "--- APK contents (key entries) ---"
+            unzip -l glacia-master-0611.apk | grep -E "AndroidManifest.xml|classes.*\.dex|assets/index.android.bundle|lib/.*\.so" | head -30
+            unzip -l glacia-master-0611.apk | grep -q "AndroidManifest.xml"
+            unzip -l glacia-master-0611.apk | grep -q "classes.dex"
+            unzip -l glacia-master-0611.apk | grep -q "assets/index.android.bundle"
+            unzip -p glacia-master-0611.apk assets/index.android.bundle > /tmp/index.android.bundle
+            echo "Embedded bundle bytes: $(stat -c%s /tmp/index.android.bundle)"
+            grep -a -q "nativeTier" /tmp/index.android.bundle && echo "glacia-native 0.6.11 proof: nativeTier found in bundle"
+            grep -a -q "platformOS" /tmp/index.android.bundle && echo "glacia-native 0.6.11 proof: platformOS found in bundle"
+            SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+            APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort | tail -1)
+            if [ -n "$APKSIGNER" ]; then
+              "$APKSIGNER" verify --print-certs glacia-master-0611.apk | head -5
+            fi
+            AAPT=$(find "$SDK_ROOT/build-tools" \( -name aapt2 -o -name aapt \) -type f 2>/dev/null | sort | tail -1)
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump badging glacia-master-0611.apk 2>/dev/null | head -5 || true
+            fi
+            SIZE=$(stat -c%s glacia-master-0611.apk)
+            echo "Final APK size: $SIZE bytes"
+            if [ "$SIZE" -lt 1000000 ]; then
+              echo "ERROR: APK is only $SIZE bytes — something is wrong."
+              exit 1
+            fi
+
+      - store_artifacts:
+          path: master-app/glacia-master-0611.apk
+          destination: glacia-master-0611.apk
+
+      - store_artifacts:
+          when: always
+          path: master-app/gradle-assemble-release.log
+          destination: gradle-assemble-release.log
+
 workflows:
   build:
+    when:
+      or:
+        - equal: [<< pipeline.parameters.action >>, ios]
+        - equal: [<< pipeline.parameters.action >>, both]
     jobs:
       - build-unsigned-ipa:
+          filters:
+            branches:
+              only: main
+
+  build-android:
+    when:
+      or:
+        - equal: [<< pipeline.parameters.action >>, android]
+        - equal: [<< pipeline.parameters.action >>, both]
+    jobs:
+      - build-android-apk:
           filters:
             branches:
               only: main
