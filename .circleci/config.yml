@@ -176,9 +176,9 @@ jobs:
     environment:
       CI: "true"
       EXPO_NO_TELEMETRY: "1"
-      NODE_OPTIONS: --max-old-space-size=2048
-      GRADLE_OPTS: -Xmx3g -XX:MaxMetaspaceSize=768m
-      CMAKE_BUILD_PARALLEL_LEVEL: "2"
+      NODE_OPTIONS: --max-old-space-size=1024
+      GRADLE_OPTS: -Xmx2g -XX:MaxMetaspaceSize=512m
+      CMAKE_BUILD_PARALLEL_LEVEL: "1"
     steps:
       - checkout
 
@@ -237,6 +237,11 @@ jobs:
           command: |
             set -euo pipefail
             npx expo prebuild --platform android --no-install --non-interactive
+            # arm64-v8a only: covers virtually all physical phones (and
+            # every Android 13+ AGSL device); 4-ABI universal builds
+            # OOM-killed the CircleCI container twice.
+            sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=arm64-v8a/' android/gradle.properties
+            printf '%s\n' 'org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=512m' 'kotlin.daemon.jvmargs=-Xmx1g' 'org.gradle.parallel=false' 'org.gradle.workers.max=1' >> android/gradle.properties
             grep -E "applicationId|versionCode|versionName" android/app/build.gradle || true
             grep -E "reactNativeArchitectures|hermesEnabled|newArchEnabled" android/gradle.properties || true
 
@@ -252,8 +257,11 @@ jobs:
             set -uo pipefail
             cd android
             : > ../gradle-assemble-release.log
-            ./gradlew assembleRelease --no-daemon --max-workers=2 -Dorg.gradle.parallel=false -Dorg.gradle.caching=true 2>&1 | tee -a ../gradle-assemble-release.log
+            (while true; do echo "[heartbeat] $(date -u +%H:%M:%S) gradle still running"; sleep 60; done) &
+            HEARTBEAT=$!
+            ./gradlew assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.parallel=false -Dorg.gradle.caching=true 2>&1 | tee -a ../gradle-assemble-release.log
             STATUS=${PIPESTATUS[0]}
+            kill $HEARTBEAT 2>/dev/null || true
             if [ "$STATUS" -ne 0 ]; then
               echo ""
               echo "================ BUILD ERRORS (extracted) ================"
